@@ -14,7 +14,8 @@ Work is organized into very small, verifiable vertical phases. Each phase produc
 
 ---
 
-### Phase 2: Pure Orbital Math Module & ISS Marker
+### Phase 2: Pure Orbital Math Module & ISS Marker ✅
+**Status:** Done  
 **Goal:** Decouple SGP4 propagation from 3D rendering and place the ISS at its real calculated position.
 - Create `src/orbital/` using `satellite.js` (no Three.js/React dependencies).
 - Implement OMM JSON parsing, SGP4 propagation at a given `Date`, geodetic (lat/lon/alt) extraction, and Earth-fixed 3D Cartesian coordinate mapping matching the 3D globe's radius and axis convention.

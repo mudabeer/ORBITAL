@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { Earth } from './Earth'
+import { IssMarker } from './IssMarker'
 import {
   CAMERA_BASE_FOV,
   CAMERA_DEFAULT_POSITION,
@@ -60,6 +61,8 @@ export function SpaceScene() {
       <Suspense fallback={null}>
         <Earth />
       </Suspense>
+
+      <IssMarker />
 
       <OrbitControls
         enablePan={false}
