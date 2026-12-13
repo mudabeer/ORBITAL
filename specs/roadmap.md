@@ -4,7 +4,8 @@ Work is organized into very small, verifiable vertical phases. Each phase produc
 
 ---
 
-### Phase 1: Project Scaffold & Cinematic 3D Earth
+### Phase 1: Project Scaffold & Cinematic 3D Earth ✅
+**Status:** Done  
 **Goal:** Establish the TypeScript/React/Vite/Tailwind/R3F foundation with Earth as a realistic centerpiece.
 - Initialize Vite + React + TypeScript + Tailwind CSS + R3F + Drei + Three.js.
 - Render a 3D Earth sphere with realistic day/night or surface textures, specular/bump detail, subtle atmospheric Fresnel/glow, starfield background, and smooth `OrbitControls` (rotate, zoom, damping).
