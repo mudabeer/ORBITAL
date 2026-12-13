@@ -32,3 +32,13 @@ export interface SatelliteState {
   timestamp: number
 }
 
+/** Configuration options for sampling a satellite's orbital trajectory arc. */
+export interface SampleOrbitOptions {
+  /** Number of segments along the arc (returns up to `steps + 1` points). Defaults to 120. */
+  steps?: number
+  /** Total time span in minutes centered on `date`. Defaults to 1 orbital period. */
+  durationMin?: number
+  /** Earth radius in Three.js scene units. Defaults to `DEFAULT_EARTH_RADIUS_UNITS`. */
+  earthRadiusUnits?: number
+}
+

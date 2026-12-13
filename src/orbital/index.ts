@@ -6,10 +6,11 @@ export {
   RAD_TO_DEG,
 } from './constants'
 export { ecfKmToScene, geodeticToScene } from './coordinates'
-export { parseOmmRecord, propagateSatellite } from './propagate'
+export { parseOmmRecord, propagateSatellite, sampleOrbitPath } from './propagate'
 export type {
   OmmRecord,
   ParsedSatellite,
+  SampleOrbitOptions,
   SatelliteState,
   Vec3,
 } from './types'

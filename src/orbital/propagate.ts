@@ -10,7 +10,13 @@ import {
 } from 'satellite.js'
 import { DEFAULT_EARTH_RADIUS_UNITS, MINUTES_PER_DAY } from './constants'
 import { ecfKmToScene } from './coordinates'
-import type { OmmRecord, ParsedSatellite, SatelliteState } from './types'
+import type {
+  OmmRecord,
+  ParsedSatellite,
+  SampleOrbitOptions,
+  SatelliteState,
+  Vec3,
+} from './types'
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
@@ -128,5 +134,48 @@ export function propagateSatellite(
     orbitalPeriodMin: sat.orbitalPeriodMin,
     timestamp: date.getTime(),
   }
+}
+
+/**
+ * Samples a satellite's SGP4 orbital trajectory centered on `date`
+ * (`[-durationMin / 2, +durationMin / 2]`), returning scene-space ECF points.
+ */
+export function sampleOrbitPath(
+  sat: ParsedSatellite,
+  date: Date = new Date(),
+  options: SampleOrbitOptions = {},
+): Vec3[] {
+  const steps = Math.floor(options.steps ?? 120)
+  const durationMin = options.durationMin ?? sat.orbitalPeriodMin
+  const earthRadiusUnits = options.earthRadiusUnits ?? DEFAULT_EARTH_RADIUS_UNITS
+
+  if (
+    steps < 2 ||
+    !Number.isFinite(durationMin) ||
+    durationMin <= 0 ||
+    !Number.isFinite(earthRadiusUnits) ||
+    earthRadiusUnits <= 0
+  ) {
+    return []
+  }
+
+  const centerMs = date.getTime()
+  if (!Number.isFinite(centerMs)) {
+    return []
+  }
+
+  const spanMs = durationMin * 60_000
+  const startMs = centerMs - spanMs / 2
+  const points: Vec3[] = []
+
+  for (let i = 0; i <= steps; i++) {
+    const sampleDate = new Date(startMs + (i / steps) * spanMs)
+    const state = propagateSatellite(sat, sampleDate, earthRadiusUnits)
+    if (state) {
+      points.push(state.position)
+    }
+  }
+
+  return points
 }
 

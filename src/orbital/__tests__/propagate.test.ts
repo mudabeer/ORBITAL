@@ -4,6 +4,7 @@ import {
   type OmmRecord,
   parseOmmRecord,
   propagateSatellite,
+  sampleOrbitPath,
 } from '../index'
 
 describe('OMM parsing and SGP4 propagation', () => {
@@ -75,6 +76,56 @@ describe('OMM parsing and SGP4 propagation', () => {
       expect(sceneRadius).toBeLessThan(1.075)
       expect(state.timestamp).toBe(date.getTime())
     }
+  })
+
+  it('samples a 1-period centered orbit path within realistic LEO bounds', () => {
+    const iss = parseOmmRecord(issOmm as OmmRecord)
+    expect(iss).not.toBeNull()
+    if (!iss) return
+
+    const epochDate = new Date(Date.parse(`${iss.epoch}Z`))
+    const points = sampleOrbitPath(iss, epochDate, {
+      steps: 120,
+      earthRadiusUnits: 1,
+    })
+
+    expect(points).toHaveLength(121)
+
+    for (const [x, y, z] of points) {
+      const radius = Math.hypot(x, y, z)
+      expect(radius).toBeGreaterThan(1.055)
+      expect(radius).toBeLessThan(1.2)
+    }
+
+    // Center point should match propagation at epochDate
+    const centerState = propagateSatellite(iss, epochDate, 1)
+    expect(centerState).not.toBeNull()
+    if (centerState) {
+      expect(points[60][0]).toBeCloseTo(centerState.position[0], 6)
+      expect(points[60][1]).toBeCloseTo(centerState.position[1], 6)
+      expect(points[60][2]).toBeCloseTo(centerState.position[2], 6)
+    }
+
+    // Over 1 orbital period (~93 min), Earth rotates ~23.25 deg (~0.43 units at r=1.06),
+    // so start and end ECF points stay in the same orbital band (< 0.6 units apart)
+    const first = points[0]
+    const last = points[points.length - 1]
+    const ecfGap = Math.hypot(
+      last[0] - first[0],
+      last[1] - first[1],
+      last[2] - first[2],
+    )
+    expect(ecfGap).toBeLessThan(0.6)
+  })
+
+  it('handles invalid orbit sampling options gracefully', () => {
+    const iss = parseOmmRecord(issOmm as OmmRecord)
+    expect(iss).not.toBeNull()
+    if (!iss) return
+
+    expect(sampleOrbitPath(iss, new Date(), { steps: 1 })).toEqual([])
+    expect(sampleOrbitPath(iss, new Date(), { durationMin: 0 })).toEqual([])
+    expect(sampleOrbitPath(iss, new Date('invalid'))).toEqual([])
   })
 })
 

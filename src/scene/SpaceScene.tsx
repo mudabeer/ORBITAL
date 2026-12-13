@@ -1,15 +1,27 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { type ParsedSatellite, propagateSatellite } from '../orbital'
 import { Earth } from './Earth'
 import { IssMarker } from './IssMarker'
+import { OrbitPath } from './OrbitPath'
 import {
   CAMERA_BASE_FOV,
   CAMERA_DEFAULT_POSITION,
   CAMERA_MAX_DISTANCE,
   CAMERA_MIN_DISTANCE,
+  EARTH_RADIUS,
 } from './constants'
+
+interface SpaceSceneProps {
+  satellite: ParsedSatellite | null
+  isSelected: boolean
+  isFollowing: boolean
+  onSelectSatellite: () => void
+  onStopFollow: () => void
+}
 
 /** Widens vertical FOV on portrait viewports so Earth never clips horizontally. */
 function ResponsiveCamera() {
@@ -32,7 +44,93 @@ function ResponsiveCamera() {
   return null
 }
 
-export function SpaceScene() {
+interface CameraFollowControllerProps {
+  satellite: ParsedSatellite | null
+  isFollowing: boolean
+  controlsRef: React.RefObject<OrbitControlsImpl | null>
+}
+
+const _satPos = new THREE.Vector3()
+const _satDir = new THREE.Vector3()
+const _camDir = new THREE.Vector3()
+
+/** Smoothly aligns the camera over the followed satellite while preserving zoom. */
+function CameraFollowController({
+  satellite,
+  isFollowing,
+  controlsRef,
+}: CameraFollowControllerProps) {
+  const focusDistanceRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!isFollowing) {
+      focusDistanceRef.current = null
+    }
+  }, [isFollowing])
+
+  useFrame(({ camera }, delta) => {
+    if (!isFollowing || !satellite) return
+
+    const state = propagateSatellite(satellite, new Date(), EARTH_RADIUS)
+    if (!state) return
+
+    _satPos.set(state.position[0], state.position[1], state.position[2])
+    if (_satPos.lengthSq() < 1e-8) return
+    _satDir.copy(_satPos).normalize()
+
+    const currentDist = THREE.MathUtils.clamp(
+      camera.position.length(),
+      CAMERA_MIN_DISTANCE,
+      CAMERA_MAX_DISTANCE,
+    )
+
+    if (focusDistanceRef.current === null) {
+      focusDistanceRef.current = currentDist > 3.1 ? 2.45 : currentDist
+    } else {
+      // Allow user wheel zoom to update the active follow distance
+      const controls = controlsRef.current
+      if (controls && Math.abs(currentDist - focusDistanceRef.current) > 0.01) {
+        focusDistanceRef.current = THREE.MathUtils.lerp(
+          focusDistanceRef.current,
+          currentDist,
+          1 - Math.exp(-8 * Math.min(delta, 0.1)),
+        )
+      }
+    }
+
+    _camDir.copy(camera.position).normalize()
+    // Guard against exact antipodal vectors where lerp would pass through zero
+    if (_camDir.dot(_satDir) < -0.999) {
+      _camDir.x += 0.01
+      _camDir.normalize()
+    }
+
+    const alpha = 1 - Math.exp(-3.5 * Math.min(delta, 0.1))
+    _camDir.lerp(_satDir, alpha).normalize()
+
+    const targetDist = THREE.MathUtils.lerp(
+      currentDist,
+      focusDistanceRef.current,
+      alpha,
+    )
+
+    camera.position.copy(_camDir.multiplyScalar(targetDist))
+    controlsRef.current?.update()
+  })
+
+  return null
+}
+
+export function SpaceScene({
+  satellite,
+  isSelected,
+  isFollowing,
+  onSelectSatellite,
+  onStopFollow,
+}: SpaceSceneProps) {
+  const controlsRef = useRef<OrbitControlsImpl | null>(null)
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null)
+
   return (
     <Canvas
       camera={{
@@ -44,9 +142,29 @@ export function SpaceScene() {
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       className="h-full w-full touch-none"
+      onPointerDown={(e) => {
+        dragStartRef.current = { x: e.clientX, y: e.clientY }
+      }}
+      onPointerMove={(e) => {
+        if (!isFollowing || !dragStartRef.current) return
+        const dx = e.clientX - dragStartRef.current.x
+        const dy = e.clientY - dragStartRef.current.y
+        if (dx * dx + dy * dy > 16) {
+          dragStartRef.current = null
+          onStopFollow()
+        }
+      }}
+      onPointerUp={() => {
+        dragStartRef.current = null
+      }}
     >
       <color attach="background" args={['#03060d']} />
       <ResponsiveCamera />
+      <CameraFollowController
+        satellite={satellite}
+        isFollowing={isFollowing}
+        controlsRef={controlsRef}
+      />
 
       <Stars
         radius={45}
@@ -62,9 +180,15 @@ export function SpaceScene() {
         <Earth />
       </Suspense>
 
-      <IssMarker />
+      <OrbitPath satellite={satellite} isSelected={isSelected} />
+      <IssMarker
+        satellite={satellite}
+        isSelected={isSelected}
+        onSelect={onSelectSatellite}
+      />
 
       <OrbitControls
+        ref={controlsRef}
         enablePan={false}
         enableDamping
         dampingFactor={0.06}

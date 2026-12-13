@@ -25,7 +25,8 @@ Work is organized into very small, verifiable vertical phases. Each phase produc
 
 ---
 
-### Phase 3: ISS Orbit Path, Camera Follow & Telemetry HUD
+### Phase 3: ISS Orbit Path, Camera Follow & Telemetry HUD ✅
+**Status:** Done  
 **Goal:** Make tracking interactive and informative.
 - Sample past and future orbital positions in `src/orbital/` to render the ISS orbital trajectory arc.
 - Add click-to-select on the ISS marker and a smooth camera follow/focus toggle.
