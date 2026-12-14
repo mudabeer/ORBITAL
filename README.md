@@ -95,3 +95,11 @@ Technology choices should be evaluated based on project requirements and technic
 - Avoid unnecessary dependencies and overengineering.
 - Document important technical decisions.
 - Verify implementations against agreed specifications.
+
+## Brand Identity & Assets
+
+ORBITAL uses the **Orbital Ring (Concept 01)** brand identity:
+
+- Vector logo marks (dark, light, monochrome variants) are stored in `public/brand/` and the browser favicon is at `public/favicon.svg`.
+- Color tokens (`#071525` Deep Navy, `#050B14` Near-Black, `#28D7F2` Electric Cyan, `#287BFF` Satellite Blue, `#F4F7FB` Space White), typography, and clearspace rules are documented in `specs/brand-identity.md`.
+- The cinematic opening intro (`src/components/OrbitalIntro.tsx`, `src/components/OrbitalIntro.css`) uses `public/brand/orbital-mark-dark.svg`, matches the `#03060d` space background, supports `SKIP INTRO` / `Escape` and `prefers-reduced-motion`, and coordinates its transition with 3D Earth readiness in `src/scene/SpaceScene.tsx`.

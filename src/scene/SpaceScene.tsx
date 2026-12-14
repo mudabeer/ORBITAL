@@ -21,6 +21,24 @@ interface SpaceSceneProps {
   isFollowing: boolean
   onSelectSatellite: () => void
   onStopFollow: () => void
+  onReady?: () => void
+}
+
+/** Fires once after Earth's textures resolve from Suspense and a frame is queued. */
+function SceneReadyNotifier({ onReady }: { onReady?: () => void }) {
+  const notifiedRef = useRef(false)
+
+  useEffect(() => {
+    if (notifiedRef.current || !onReady) return
+    const rafId = window.requestAnimationFrame(() => {
+      if (notifiedRef.current) return
+      notifiedRef.current = true
+      onReady()
+    })
+    return () => window.cancelAnimationFrame(rafId)
+  }, [onReady])
+
+  return null
 }
 
 /** Widens vertical FOV on portrait viewports so Earth never clips horizontally. */
@@ -127,6 +145,7 @@ export function SpaceScene({
   isFollowing,
   onSelectSatellite,
   onStopFollow,
+  onReady,
 }: SpaceSceneProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const dragStartRef = useRef<{ x: number; y: number } | null>(null)
@@ -178,6 +197,7 @@ export function SpaceScene({
 
       <Suspense fallback={null}>
         <Earth />
+        <SceneReadyNotifier onReady={onReady} />
       </Suspense>
 
       <OrbitPath satellite={satellite} isSelected={isSelected} />

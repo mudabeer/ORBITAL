@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Vitest unit tests (`src/orbital/__tests__/`) covering coordinate transforms, OMM validation, and SGP4 propagation bounds.
 - Real-time 3D ISS beacon with pulsing halo and WebGL `<Billboard>` + `<Text>` `ISS` label (`src/scene/IssMarker.tsx`), mounted in `src/scene/SpaceScene.tsx`.
 - Configured ES worker format in `vite.config.ts` for `satellite.js` v7 bundling.
+- Cinematic opening animation (`src/components/OrbitalIntro.tsx`, `src/components/OrbitalIntro.css`) using the approved Orbital Ring mark (`public/brand/orbital-mark-dark.svg`), orbital-path light pulse, cyan/blue light sweep, `ORBITAL` wordmark & tagline, `SKIP INTRO` / `Escape` support, `prefers-reduced-motion` support, and mobile-responsive `#03060d` styling.
+
+### Changed
+- Coordinated intro fade-out with 3D Earth texture/frame readiness via `onReady` / `SceneReadyNotifier` in `src/scene/SpaceScene.tsx` and integrated `OrbitalIntro` into `src/App.tsx` with a per-load replay guard.
 
 ## [0.1.0] - 2026-12-13
 
