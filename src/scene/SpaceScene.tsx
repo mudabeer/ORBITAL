@@ -3,10 +3,11 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { type ParsedSatellite, propagateSatellite } from '../orbital'
+import { type TrackedSatellite, propagateSatellite } from '../orbital'
 import { Earth } from './Earth'
-import { IssMarker } from './IssMarker'
 import { OrbitPath } from './OrbitPath'
+import { SatelliteSwarm } from './SatelliteSwarm'
+import { SelectedSatelliteMarker } from './SelectedSatelliteMarker'
 import {
   CAMERA_BASE_FOV,
   CAMERA_DEFAULT_POSITION,
@@ -16,10 +17,10 @@ import {
 } from './constants'
 
 interface SpaceSceneProps {
-  satellite: ParsedSatellite | null
-  isSelected: boolean
+  satellites: TrackedSatellite[]
+  selectedSatellite: TrackedSatellite | null
   isFollowing: boolean
-  onSelectSatellite: () => void
+  onSelectSatellite: (satellite: TrackedSatellite) => void
   onStopFollow: () => void
   onReady?: () => void
 }
@@ -63,7 +64,7 @@ function ResponsiveCamera() {
 }
 
 interface CameraFollowControllerProps {
-  satellite: ParsedSatellite | null
+  satellite: TrackedSatellite | null
   isFollowing: boolean
   controlsRef: React.RefObject<OrbitControlsImpl | null>
 }
@@ -140,8 +141,8 @@ function CameraFollowController({
 }
 
 export function SpaceScene({
-  satellite,
-  isSelected,
+  satellites,
+  selectedSatellite,
   isFollowing,
   onSelectSatellite,
   onStopFollow,
@@ -180,7 +181,7 @@ export function SpaceScene({
       <color attach="background" args={['#03060d']} />
       <ResponsiveCamera />
       <CameraFollowController
-        satellite={satellite}
+        satellite={selectedSatellite}
         isFollowing={isFollowing}
         controlsRef={controlsRef}
       />
@@ -200,12 +201,16 @@ export function SpaceScene({
         <SceneReadyNotifier onReady={onReady} />
       </Suspense>
 
-      <OrbitPath satellite={satellite} isSelected={isSelected} />
-      <IssMarker
-        satellite={satellite}
-        isSelected={isSelected}
+      <OrbitPath
+        satellite={selectedSatellite}
+        isSelected={selectedSatellite !== null}
+      />
+      <SatelliteSwarm
+        satellites={satellites}
+        selectedNoradId={selectedSatellite?.noradId ?? null}
         onSelect={onSelectSatellite}
       />
+      <SelectedSatelliteMarker satellite={selectedSatellite} />
 
       <OrbitControls
         ref={controlsRef}

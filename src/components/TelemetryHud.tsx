@@ -1,8 +1,13 @@
-import type { ParsedSatellite, SatelliteState } from '../orbital'
+import type { SatelliteState, TrackedSatellite } from '../orbital'
+import {
+  SATELLITE_GROUP_LABELS,
+  type SatelliteDataStatus,
+} from '../services/satelliteService'
 
 interface TelemetryHudProps {
-  satellite: ParsedSatellite | null
+  satellite: TrackedSatellite | null
   telemetry: SatelliteState | null
+  dataStatus: SatelliteDataStatus
   isFollowing: boolean
   onToggleFollow: () => void
   onClose: () => void
@@ -28,23 +33,35 @@ function formatEpoch(epoch: string): string {
 export function TelemetryHud({
   satellite,
   telemetry,
+  dataStatus,
   isFollowing,
   onToggleFollow,
   onClose,
 }: TelemetryHudProps) {
   if (!satellite || !telemetry) return null
 
+  const groupLabel = SATELLITE_GROUP_LABELS[satellite.group]
+  const sourceLabel =
+    dataStatus === 'fallback'
+      ? 'Bundled CelesTrak OMM (Fallback)'
+      : 'CelesTrak OMM'
+
   return (
     <aside
       aria-label="Satellite telemetry"
-      className="pointer-events-auto fixed inset-x-4 bottom-4 z-20 rounded-xl border border-slate-800/80 bg-slate-950/80 p-4 text-slate-100 shadow-2xl backdrop-blur-md sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-80"
+      className="pointer-events-auto fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 max-h-[42dvh] overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-950/85 p-3 text-slate-100 shadow-2xl backdrop-blur-md sm:inset-x-auto sm:right-5 sm:bottom-5 sm:max-h-none sm:w-80 sm:p-4"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-100">
-            {satellite.name}
-          </h2>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-sm font-semibold tracking-wide text-slate-100">
+              {satellite.name}
+            </h2>
+            <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-sky-300">
+              {groupLabel}
+            </span>
+          </div>
           <p className="mt-0.5 font-mono text-[11px] tracking-wider text-sky-400/90">
             NORAD {satellite.noradId}
           </p>
@@ -68,7 +85,7 @@ export function TelemetryHud({
       </div>
 
       {/* Follow Toggle */}
-      <div className="mt-3">
+      <div className="mt-2 sm:mt-3">
         <button
           type="button"
           onClick={onToggleFollow}
@@ -89,7 +106,7 @@ export function TelemetryHud({
       </div>
 
       {/* Telemetry Grid */}
-      <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-slate-800/80 pt-3">
+      <dl className="mt-2.5 grid grid-cols-3 gap-x-2 gap-y-1.5 border-t border-slate-800/80 pt-2.5 sm:mt-3.5 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-2.5 sm:pt-3">
         <div>
           <dt className="text-[10px] uppercase tracking-wider text-slate-400">
             Latitude
@@ -146,7 +163,7 @@ export function TelemetryHud({
       </dl>
 
       {/* Scientific Honesty & Metadata Footer */}
-      <div className="mt-3.5 space-y-1 border-t border-slate-800/80 pt-2.5 text-[10px] text-slate-400">
+      <div className="mt-2.5 space-y-0.5 border-t border-slate-800/80 pt-2 text-[10px] text-slate-400 sm:mt-3.5 sm:space-y-1 sm:pt-2.5">
         <div className="flex items-center justify-between gap-2">
           <span>Calculated</span>
           <span className="font-mono text-slate-300">
@@ -155,7 +172,13 @@ export function TelemetryHud({
         </div>
         <div className="flex items-center justify-between gap-2">
           <span>Source</span>
-          <span className="text-slate-300">Bundled CelesTrak OMM</span>
+          <span
+            className={
+              dataStatus === 'fallback' ? 'text-amber-300' : 'text-slate-300'
+            }
+          >
+            {sourceLabel}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-2">
           <span>OMM Epoch</span>

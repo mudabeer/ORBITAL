@@ -1,0 +1,231 @@
+.orbital-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #050b14;
+  color: #f4f7fb;
+  isolation: isolate;
+  animation: orbital-intro-exit 4.8s ease-in-out forwards;
+}
+
+.intro-atmosphere,
+.intro-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.intro-atmosphere {
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse at 50% 48%,
+      rgba(40, 215, 242, 0.14),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 50% 100%,
+      rgba(40, 123, 255, 0.11),
+      transparent 52%
+    );
+  opacity: 0;
+  animation: orbital-atmosphere-in 2s ease forwards;
+}
+
+.intro-stars {
+  z-index: -1;
+  opacity: 0;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, #ffffff80 99%, transparent),
+    radial-gradient(1px 1px at 75% 20%, #ffffff60 99%, transparent),
+    radial-gradient(1px 1px at 60% 75%, #ffffff70 99%, transparent),
+    radial-gradient(1px 1px at 35% 80%, #ffffff50 99%, transparent);
+  background-size: 240px 240px;
+  animation: orbital-stars-in 2s ease forwards;
+}
+
+.intro-brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  animation: orbital-brand-reveal 1.5s cubic-bezier(0.2, 0.8, 0.2, 1)
+    0.8s both;
+}
+
+.intro-logo {
+  display: block;
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(40, 215, 242, 0.32));
+  user-select: none;
+}
+
+.intro-wordmark {
+  margin: 0;
+  padding-left: 0.28em;
+  color: #f4f7fb;
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  line-height: 1;
+}
+
+.intro-tagline {
+  margin: 0;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-align: center;
+  opacity: 0;
+  animation: orbital-tagline-reveal 1s ease 2.5s forwards;
+}
+
+.intro-skip {
+  position: absolute;
+  z-index: 2;
+  top: 32px;
+  right: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  padding: 10px 15px;
+  color: #94a3b8;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease,
+    background 200ms ease;
+}
+
+.intro-skip:hover,
+.intro-skip:focus-visible {
+  border-color: #f2c94c;
+  background: rgba(242, 201, 76, 0.07);
+  color: #f2c94c;
+  outline: none;
+}
+
+.intro-skip span {
+  margin-left: 8px;
+  color: #f2c94c;
+}
+
+.intro-bottom {
+  position: absolute;
+  right: 40px;
+  bottom: 30px;
+  left: 40px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #64748b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+@keyframes orbital-atmosphere-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes orbital-stars-in {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes orbital-brand-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(12px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes orbital-tagline-reveal {
+  from {
+    opacity: 0;
+    letter-spacing: 0.4em;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.24em;
+    transform: translateY(0);
+  }
+}
+
+@keyframes orbital-intro-exit {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .intro-logo {
+    width: 88px;
+    height: 88px;
+  }
+
+  .intro-skip {
+    top: 20px;
+    right: 20px;
+  }
+
+  .intro-bottom {
+    right: 20px;
+    bottom: 20px;
+    left: 20px;
+    font-size: 8px;
+  }
+
+  .intro-bottom span:last-child {
+    text-align: right;
+  }
+
+  .intro-tagline {
+    max-width: 90vw;
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbital-intro,
+  .intro-atmosphere,
+  .intro-stars,
+  .intro-brand,
+  .intro-tagline {
+    animation: none;
+  }
+
+  .intro-brand,
+  .intro-tagline,
+  .intro-atmosphere {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}

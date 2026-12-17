@@ -11,7 +11,9 @@ export type {
   OmmRecord,
   ParsedSatellite,
   SampleOrbitOptions,
+  SatelliteGroupId,
   SatelliteState,
+  TrackedSatellite,
   Vec3,
 } from './types'
 

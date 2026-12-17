@@ -6,6 +6,9 @@ export type Vec3 = [number, number, number]
 /** CelesTrak GP / OMM JSON record. */
 export type OmmRecord = OMMJsonObject
 
+/** Curated CelesTrak satellite group identifiers. */
+export type SatelliteGroupId = 'stations' | 'weather' | 'science' | 'starlink'
+
 /** Parsed satellite ready for SGP4 propagation, paired with key OMM metadata. */
 export interface ParsedSatellite {
   name: string
@@ -16,6 +19,12 @@ export interface ParsedSatellite {
   meanMotionRevPerDay: number
   orbitalPeriodMin: number
   satrec: SatRec
+}
+
+/** Parsed satellite enriched with its primary CelesTrak group metadata. */
+export interface TrackedSatellite extends ParsedSatellite {
+  group: SatelliteGroupId
+  groups: SatelliteGroupId[]
 }
 
 /** Propagated satellite state at a specific instant in time. */

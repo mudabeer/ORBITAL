@@ -3,7 +3,7 @@ export const EARTH_RADIUS = 1
 export const EARTH_RADIUS_KM = 6371
 export const ATMOSPHERE_RADIUS = 1.028
 
-export const CAMERA_DEFAULT_POSITION: [number, number, number] = [0, 0.9, 3.1]
+export const CAMERA_DEFAULT_POSITION: [number, number, number] = [0, 1.05, 3.85]
 export const CAMERA_BASE_FOV = 42
 export const CAMERA_MIN_DISTANCE = 1.35
 export const CAMERA_MAX_DISTANCE = 9.0

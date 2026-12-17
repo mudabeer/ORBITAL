@@ -1,49 +1,100 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import issOmm from './data/iss-omm.json'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  type OmmRecord,
   type SatelliteState,
-  parseOmmRecord,
+  type TrackedSatellite,
   propagateSatellite,
 } from './orbital'
 import { EARTH_RADIUS } from './scene/constants'
 import { SpaceScene } from './scene/SpaceScene'
 import { TelemetryHud } from './components/TelemetryHud'
+import { DataStatusBadge } from './components/DataStatusBadge'
 import Navbar from './components/Navbar'
 import OrbitalIntro from './components/OrbitalIntro'
+import {
+  type SatelliteDataset,
+  fetchSatellites,
+  getFallbackSatelliteDataset,
+} from './services/satelliteService'
+
+const ISS_NORAD_ID = 25544
 
 let hasPlayedIntro = false
 
-export function App() {
-  const iss = useMemo(() => parseOmmRecord(issOmm as OmmRecord), [])
+function pickDefaultNoradId(satellites: TrackedSatellite[]): number | null {
+  const iss = satellites.find((sat) => sat.noradId === ISS_NORAD_ID)
+  return iss?.noradId ?? satellites[0]?.noradId ?? null
+}
 
-  const [isSelected, setIsSelected] = useState(false)
+export function App() {
+  const [dataset, setDataset] = useState<SatelliteDataset>(() =>
+    getFallbackSatelliteDataset(),
+  )
+  const [isLoadingSatellites, setIsLoadingSatellites] = useState(true)
+  const [selectedNoradId, setSelectedNoradId] = useState<number | null>(() =>
+    pickDefaultNoradId(getFallbackSatelliteDataset().satellites),
+  )
+  const hasUserInteractedRef = useRef(false)
   const [isFollowing, setIsFollowing] = useState(false)
-  const [telemetry, setTelemetry] = useState<SatelliteState | null>(null)
+  const [now, setNow] = useState(() => new Date())
   const [showIntro, setShowIntro] = useState(() => !hasPlayedIntro)
   const [isSceneReady, setIsSceneReady] = useState(false)
 
   useEffect(() => {
-    if (!isSelected || !iss) {
-      setTelemetry(null)
-      return
-    }
+    const controller = new AbortController()
 
-    const update = () => {
-      setTelemetry(propagateSatellite(iss, new Date(), EARTH_RADIUS))
-    }
+    fetchSatellites({ signal: controller.signal })
+      .then((nextDataset) => {
+        if (controller.signal.aborted) return
+        setDataset(nextDataset)
+        setIsLoadingSatellites(false)
 
-    update()
-    const id = window.setInterval(update, 1000)
+        if (!hasUserInteractedRef.current) {
+          setSelectedNoradId(pickDefaultNoradId(nextDataset.satellites))
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingSatellites(false)
+        }
+      })
+
+    return () => {
+      controller.abort()
+    }
+  }, [])
+
+  const selectedSatellite = useMemo(
+    () =>
+      selectedNoradId === null
+        ? null
+        : (dataset.satellites.find((sat) => sat.noradId === selectedNoradId) ??
+          null),
+    [dataset.satellites, selectedNoradId],
+  )
+
+  useEffect(() => {
+    if (!selectedSatellite) return
+
+    const id = window.setInterval(() => {
+      setNow(new Date())
+    }, 1000)
     return () => window.clearInterval(id)
-  }, [isSelected, iss])
+  }, [selectedSatellite])
 
-  const handleSelectIss = useCallback(() => {
-    setIsSelected(true)
+  const telemetry = useMemo<SatelliteState | null>(() => {
+    if (!selectedSatellite) return null
+    return propagateSatellite(selectedSatellite, now, EARTH_RADIUS)
+  }, [selectedSatellite, now])
+
+  const handleSelectSatellite = useCallback((satellite: TrackedSatellite) => {
+    hasUserInteractedRef.current = true
+    setSelectedNoradId(satellite.noradId)
+    setNow(new Date())
   }, [])
 
   const handleCloseHud = useCallback(() => {
-    setIsSelected(false)
+    hasUserInteractedRef.current = true
+    setSelectedNoradId(null)
     setIsFollowing(false)
   }, [])
 
@@ -66,18 +117,30 @@ export function App() {
 
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#03060d] select-none">
-      <Navbar onThemeToggle={() => console.log('Theme toggled')} />
+      <Navbar
+        onThemeToggle={() => console.log('Theme toggled')}
+        rightSlot={
+          <DataStatusBadge
+            satelliteCount={dataset.satellites.length}
+            status={dataset.status}
+            fetchedAt={dataset.fetchedAt}
+            isLoading={isLoadingSatellites}
+            errorMessage={dataset.errorMessage}
+          />
+        }
+      />
       <SpaceScene
-        satellite={iss}
-        isSelected={isSelected}
+        satellites={dataset.satellites}
+        selectedSatellite={selectedSatellite}
         isFollowing={isFollowing}
-        onSelectSatellite={handleSelectIss}
+        onSelectSatellite={handleSelectSatellite}
         onStopFollow={handleStopFollow}
         onReady={handleSceneReady}
       />
       <TelemetryHud
-        satellite={isSelected ? iss : null}
+        satellite={selectedSatellite}
         telemetry={telemetry}
+        dataStatus={dataset.status}
         isFollowing={isFollowing}
         onToggleFollow={handleToggleFollow}
         onClose={handleCloseHud}

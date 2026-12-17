@@ -28,7 +28,6 @@ export function OrbitPath({ satellite, isSelected }: OrbitPathProps) {
 
   useEffect(() => {
     if (!isSelected || !satellite) return
-    setTickMs(Date.now())
     const id = window.setInterval(() => {
       setTickMs(Date.now())
     }, REFRESH_INTERVAL_MS)

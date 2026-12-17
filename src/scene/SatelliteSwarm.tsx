@@ -1,0 +1,121 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ThreeEvent, useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import {
+  type SatelliteGroupId,
+  type TrackedSatellite,
+  propagateSatellite,
+} from '../orbital'
+import { EARTH_RADIUS } from './constants'
+
+interface SatelliteSwarmProps {
+  satellites: TrackedSatellite[]
+  selectedNoradId: number | null
+  onSelect: (satellite: TrackedSatellite) => void
+}
+
+const GROUP_COLORS: Record<SatelliteGroupId, string> = {
+  stations: '#38bdf8',
+  weather: '#34d399',
+  science: '#a78bfa',
+  starlink: '#cbd5e1',
+}
+
+const _dummy = new THREE.Object3D()
+const _color = new THREE.Color()
+
+/**
+ * Renders all non-selected tracked satellites in a single THREE.InstancedMesh,
+ * updating positions every frame via SGP4 without per-frame allocations.
+ */
+export function SatelliteSwarm({
+  satellites,
+  selectedNoradId,
+  onSelect,
+}: SatelliteSwarmProps) {
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+  const [hovered, setHovered] = useState(false)
+
+  const visibleSatellites = useMemo(
+    () => satellites.filter((sat) => sat.noradId !== selectedNoradId),
+    [satellites, selectedNoradId],
+  )
+
+  useEffect(() => {
+    document.body.style.cursor = hovered ? 'pointer' : 'auto'
+    return () => {
+      document.body.style.cursor = 'auto'
+    }
+  }, [hovered])
+
+  useEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+
+    mesh.count = visibleSatellites.length
+    for (let i = 0; i < visibleSatellites.length; i++) {
+      const sat = visibleSatellites[i]
+      _color.set(GROUP_COLORS[sat.group] ?? '#cbd5e1')
+      mesh.setColorAt(i, _color)
+    }
+    if (mesh.instanceColor) {
+      mesh.instanceColor.needsUpdate = true
+    }
+  }, [visibleSatellites])
+
+  useFrame(() => {
+    const mesh = meshRef.current
+    if (!mesh || visibleSatellites.length === 0) return
+
+    const now = new Date()
+    mesh.count = visibleSatellites.length
+
+    for (let i = 0; i < visibleSatellites.length; i++) {
+      const state = propagateSatellite(visibleSatellites[i], now, EARTH_RADIUS)
+      if (state) {
+        _dummy.position.set(
+          state.position[0],
+          state.position[1],
+          state.position[2],
+        )
+        _dummy.scale.setScalar(1)
+      } else {
+        _dummy.scale.setScalar(0)
+      }
+      _dummy.updateMatrix()
+      mesh.setMatrixAt(i, _dummy.matrix)
+    }
+
+    mesh.instanceMatrix.needsUpdate = true
+  })
+
+  if (visibleSatellites.length === 0) return null
+
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation()
+    if (event.instanceId === undefined) return
+    const clicked = visibleSatellites[event.instanceId]
+    if (clicked) {
+      onSelect(clicked)
+    }
+  }
+
+  return (
+    <instancedMesh
+      key={visibleSatellites.length}
+      ref={meshRef}
+      args={[undefined, undefined, visibleSatellites.length]}
+      frustumCulled={false}
+      onClick={handleClick}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setHovered(true)
+      }}
+      onPointerOut={() => setHovered(false)}
+    >
+      <sphereGeometry args={[0.011, 10, 10]} />
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
+  )
+}
+

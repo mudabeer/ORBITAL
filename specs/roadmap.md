@@ -39,7 +39,8 @@ Work is organized into very small, verifiable vertical phases. Each phase produc
 
 ---
 
-### Phase 4: CelesTrak Proxy/Cache & Multi-Satellite Tracking
+### Phase 4: CelesTrak Proxy/Cache & Multi-Satellite Tracking ✅
+**Status:** Done  
 **Goal:** Transition from bundled ISS data to live cached CelesTrak groups and multiple satellites.
 - Add a lightweight Node.js + Express proxy/cache (`server/`) for CelesTrak GP OMM JSON endpoints with TTL caching and `fetchedAt` metadata (plus Vite dev proxy config).
 - Load curated satellite groups (e.g., Stations, Starlink sample / Weather / Science) and render multiple satellite markers performantly (e.g., `InstancedMesh` or lightweight points).
