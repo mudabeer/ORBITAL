@@ -13,9 +13,9 @@
 
 ## 2. Data & Backend Architecture
 - **Satellite Data Source:** CelesTrak GP / OMM (Orbit Mean-Elements Message) JSON format.
-- **Proxy & Caching Strategy:** Frontend-first architecture paired with a lightweight **Node.js + Express** service (and/or Vite dev proxy during local development) that fetches and caches CelesTrak responses in memory.
+- **Proxy & Caching Strategy:** Frontend-first architecture paired with a lightweight **Node.js + Express** service (and Vite dev proxy during local development) that fetches CelesTrak responses and stores them in **Redis**. Cache entries are considered fresh for 2 hours and retained in Redis for 24 hours to support stale-on-error responses. Configure the connection with `REDIS_URL`.
   - Prevents browser CORS issues.
-  - Respects CelesTrak rate limits by serving cached orbital elements with explicit `fetchedAt` timestamps.
+  - Respects CelesTrak rate limits by serving shared cached orbital elements with explicit `fetchedAt` timestamps and in-process single-flight request deduplication.
   - Includes a small bundled fallback dataset (e.g., ISS) so the app remains functional offline or if upstream CelesTrak is unreachable.
 - **Database:** **Deferred.** No MongoDB or external database in v1. User favorites and UI preferences will use browser `localStorage` until server-side persistence is genuinely required.
 
@@ -23,7 +23,7 @@
 - `src/orbital/` — Pure TypeScript module wrapping `satellite.js`. Responsible for parsing OMM JSON data, SGP4 propagation, coordinate frame conversions (ECI → ECF → 3D scene coordinates), velocity/period calculations, and orbit arc sampling. **Zero Three.js or React imports.**
 - `src/scene/` — R3F / Three.js components (Earth globe, atmosphere, lighting, starfield, satellite markers, orbit paths, camera controller). Consumes plain numeric coordinates/vectors from `src/orbital/`.
 - `src/components/` — Minimal dark UI overlays (telemetry HUD, satellite explorer, freshness/status indicator).
-- `server/` — Lightweight Express proxy/cache for CelesTrak endpoints.
+- `server/` — Lightweight Express proxy and Redis cache for CelesTrak endpoints; `/api/health` checks Redis availability.
 
 ## 4. Testing & Verification
 - **Unit Tests:** Vitest for `src/orbital/` (coordinate conversions, SGP4 propagation sanity checks, orbital period/velocity math) and server cache behavior.

@@ -68,11 +68,9 @@ The application must distinguish calculated satellite positions from actual live
 
 Data freshness, calculation timestamps and source limitations should be communicated clearly.
 
-## Initial Technology Direction
+## Technology Stack
 
-The following technologies are under consideration, not yet final architectural decisions.
-
-| Area | Candidate |
+| Area | Technology |
 |---|---|
 | Frontend | React + Vite |
 | Styling | Tailwind CSS |
@@ -80,11 +78,15 @@ The following technologies are under consideration, not yet final architectural 
 | React 3D integration | React Three Fiber |
 | 3D utilities | Drei |
 | Orbital calculations | satellite.js |
-| Backend | Node.js + Express |
-| Satellite data | CelesTrak (OMM JSON) |
-| Database | MongoDB (if required) |
+| API | Node.js + Express |
+| Satellite data | CelesTrak GP / OMM JSON |
+| Shared cache | Redis |
 
-Technology choices should be evaluated based on project requirements and technical suitability.
+The Express service proxies CelesTrak requests and caches satellite groups in Redis. Cache entries are fresh for 2 hours and retained for 24 hours to support stale responses when CelesTrak is unavailable. The Starlink group is capped at 150 records. Set `REDIS_URL` in the server environment to configure Redis. `GET /api/health` reports whether Redis is reachable.
+
+## Development
+
+Install dependencies with `npm install`, then start the Vite client and Express server with `npm run dev`. The server listens on port `3001` by default; Vite proxies `/api` requests to it. Configure `REDIS_URL` for the Redis instance used by the server.
 
 ## Project Principles
 

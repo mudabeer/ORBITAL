@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 2 feature specification (`specs/2026-12-13-orbital-math-iss-marker/`) for pure SGP4 orbital math module (`src/orbital/`) and real-time ISS 3D marker.
 - Phase 4 feature specification (`specs/2026-12-13-celestrak-multi-satellite/`) for CelesTrak Express proxy/cache and multi-satellite tracking.
 - Express proxy and 2-hour TTL cache (`server/index.ts`, `server/celestrakCache.ts`) with single-flight deduplication, stale-on-error fallback, 75-satellite `starlink` cap, `GET /api/health`, `GET /api/satellites`, and Vitest unit tests (`server/__tests__/celestrakCache.test.ts`).
+- Redis cache integration (`server/redis.ts`, `server/redisCache.ts`) with 24-hour key retention while preserving the 2-hour freshness TTL, plus Redis-backed `/api/health` status and a Starlink cap increased to 150 (`server/celestrakCache.ts`). Configure Redis with `REDIS_URL`.
 - Client satellite data service (`src/services/satelliteService.ts`, `src/services/__tests__/satelliteService.test.ts`) with `noradId` deduplication and automatic offline fallback to bundled `src/data/iss-omm.json`.
 - `TrackedSatellite` and `SatelliteGroupId` types in `src/orbital/types.ts`.
 - Instanced 3D multi-satellite renderer (`src/scene/SatelliteSwarm.tsx`) with `THREE.InstancedMesh`, group colors, click-to-select, and hover cursor handling.
