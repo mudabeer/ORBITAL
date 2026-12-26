@@ -10,6 +10,8 @@ import { TelemetryHud } from './components/TelemetryHud'
 import { DataStatusBadge } from './components/DataStatusBadge'
 import Navbar from './components/Navbar'
 import OrbitalIntro from './components/OrbitalIntro'
+import { SatelliteExplorer } from './components/SatelliteExplorer'
+import { readFavoriteIds, writeFavoriteIds } from './components/explorerState'
 import {
   type SatelliteDataset,
   fetchSatellites,
@@ -38,6 +40,9 @@ export function App() {
   const [now, setNow] = useState(() => new Date())
   const [showIntro, setShowIntro] = useState(() => !hasPlayedIntro)
   const [isSceneReady, setIsSceneReady] = useState(false)
+  const [favorites, setFavorites] = useState<number[]>(() => readFavoriteIds())
+  const [hiddenOrbitIds, setHiddenOrbitIds] = useState<number[]>([])
+  const [focusedMarkerNoradId, setFocusedMarkerNoradId] = useState<number | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -47,6 +52,12 @@ export function App() {
         if (controller.signal.aborted) return
         setDataset(nextDataset)
         setIsLoadingSatellites(false)
+        const available = new Set(nextDataset.satellites.map((satellite) => satellite.noradId))
+        setFavorites((current) => {
+          const next = current.filter((id) => available.has(id))
+          writeFavoriteIds(next)
+          return next
+        })
 
         if (!hasUserInteractedRef.current) {
           setSelectedNoradId(pickDefaultNoradId(nextDataset.satellites))
@@ -92,6 +103,19 @@ export function App() {
     setNow(new Date())
   }, [])
 
+  const handleToggleFavorite = useCallback((noradId: number) => {
+    setFavorites((current) => {
+      const next = current.includes(noradId) ? current.filter((id) => id !== noradId) : [...current, noradId]
+      writeFavoriteIds(next)
+      return next
+    })
+  }, [])
+
+  const handleToggleOrbit = useCallback(() => {
+    if (selectedNoradId === null) return
+    setHiddenOrbitIds((current) => current.includes(selectedNoradId) ? current.filter((id) => id !== selectedNoradId) : [...current, selectedNoradId])
+  }, [selectedNoradId])
+
   const handleCloseHud = useCallback(() => {
     hasUserInteractedRef.current = true
     setSelectedNoradId(null)
@@ -132,10 +156,24 @@ export function App() {
       <SpaceScene
         satellites={dataset.satellites}
         selectedSatellite={selectedSatellite}
+        focusedMarkerNoradId={focusedMarkerNoradId}
+        selectedOrbitVisible={selectedSatellite ? !hiddenOrbitIds.includes(selectedSatellite.noradId) : false}
         isFollowing={isFollowing}
         onSelectSatellite={handleSelectSatellite}
         onStopFollow={handleStopFollow}
         onReady={handleSceneReady}
+      />
+      <SatelliteExplorer
+        satellites={dataset.satellites}
+        selectedNoradId={selectedNoradId}
+        favorites={favorites}
+        isLoading={isLoadingSatellites}
+        orbitVisible={selectedSatellite ? !hiddenOrbitIds.includes(selectedSatellite.noradId) : false}
+        onSelect={handleSelectSatellite}
+        onToggleFavorite={handleToggleFavorite}
+        onToggleOrbit={handleToggleOrbit}
+        onMarkerFocus={setFocusedMarkerNoradId}
+        onMarkerBlur={() => setFocusedMarkerNoradId(null)}
       />
       <TelemetryHud
         satellite={selectedSatellite}
@@ -144,6 +182,8 @@ export function App() {
         isFollowing={isFollowing}
         onToggleFollow={handleToggleFollow}
         onClose={handleCloseHud}
+        orbitVisible={selectedSatellite ? !hiddenOrbitIds.includes(selectedSatellite.noradId) : false}
+        onToggleOrbit={handleToggleOrbit}
       />
       {showIntro && (
         <OrbitalIntro

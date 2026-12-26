@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 5 Satellite Explorer with multi-category search/filtering, local favorites, selected-orbit visibility, accessible marker tooltips, and a bundled Natural Earth 1:10m boundary overlay.
 - Phase 2 feature specification (`specs/2026-12-13-orbital-math-iss-marker/`) for pure SGP4 orbital math module (`src/orbital/`) and real-time ISS 3D marker.
 - Phase 4 feature specification (`specs/2026-12-13-celestrak-multi-satellite/`) for CelesTrak Express proxy/cache and multi-satellite tracking.
 - Express proxy and 2-hour TTL cache (`server/index.ts`, `server/celestrakCache.ts`) with single-flight deduplication, stale-on-error fallback, 75-satellite `starlink` cap, `GET /api/health`, `GET /api/satellites`, and Vitest unit tests (`server/__tests__/celestrakCache.test.ts`).
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cinematic opening animation (`src/components/OrbitalIntro.tsx`, `src/components/OrbitalIntro.css`) using the approved Orbital Ring mark (`public/brand/orbital-mark-dark.svg`), orbital-path light pulse, cyan/blue light sweep, `ORBITAL` wordmark & tagline, `SKIP INTRO` / `Escape` support, `prefers-reduced-motion` support, and mobile-responsive `#03060d` styling.
 
 ### Changed
+- Completed Phase 5 geographic context and responsive interaction polish. CelesTrak cache behavior now accepts an injected store so its tests run deterministically without Redis; production continues using Redis by default.
 - Coordinated intro fade-out with 3D Earth texture/frame readiness via `onReady` / `SceneReadyNotifier` in `src/scene/SpaceScene.tsx` and integrated `OrbitalIntro` into `src/App.tsx` with a per-load replay guard.
 - Generalized `src/scene/SpaceScene.tsx`, `src/components/TelemetryHud.tsx`, and `src/App.tsx` for multi-satellite selection, live CelesTrak loading, and data freshness status display.
 - Updated `package.json`, `tsconfig.json`, and `vite.config.ts` with `express`, `concurrently`, `/api` dev proxy, and `server` scripts.

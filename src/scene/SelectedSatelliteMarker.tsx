@@ -1,24 +1,24 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Billboard, Text } from '@react-three/drei'
+import { Billboard, Html, Text } from '@react-three/drei'
 import type * as THREE from 'three'
 import { type TrackedSatellite, propagateSatellite } from '../orbital'
 import { EARTH_RADIUS } from './constants'
 
 interface SelectedSatelliteMarkerProps {
   satellite: TrackedSatellite | null
+  showTooltip?: boolean
 }
 
 /**
  * Renders the currently selected satellite at its real-time SGP4-propagated
  * position with a distinct glowing beacon, pulsing halo, and label.
  */
-export function SelectedSatelliteMarker({
-  satellite,
-}: SelectedSatelliteMarkerProps) {
+export function SelectedSatelliteMarker({ satellite, showTooltip = false }: SelectedSatelliteMarkerProps) {
   const groupRef = useRef<THREE.Group>(null)
   const haloRef = useRef<THREE.Mesh>(null)
   const elapsedRef = useRef(0)
+  const [hovered, setHovered] = useState(false)
 
   const initialPosition = useMemo<[number, number, number]>(() => {
     if (!satellite) return [0, 0, 0]
@@ -55,7 +55,7 @@ export function SelectedSatelliteMarker({
   if (!satellite) return null
 
   return (
-    <group ref={groupRef} position={initialPosition}>
+    <group ref={groupRef} position={initialPosition} onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)}>
       {/* Core beacon */}
       <mesh>
         <sphereGeometry args={[0.015, 16, 16]} />
@@ -86,6 +86,7 @@ export function SelectedSatelliteMarker({
           {satellite.name}
         </Text>
       </Billboard>
+      {(showTooltip || hovered) && <Html position={[0, 0.065, 0]} center distanceFactor={7} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}><div className="rounded border border-sky-400/40 bg-slate-950/90 px-2 py-1 text-[10px] text-slate-100 shadow-lg">{satellite.name}<span className="ml-2 font-mono text-sky-300">NORAD {satellite.noradId}</span></div></Html>}
     </group>
   )
 }

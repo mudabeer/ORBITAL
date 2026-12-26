@@ -58,10 +58,16 @@ export type FetchFn = (
 
 export type NowFn = () => number;
 
+export interface SatelliteCacheStore {
+  get<T>(key: string): Promise<T | null>;
+  set<T>(key: string, value: T, ttlSeconds: number): Promise<void>;
+}
+
 export interface CelesTrakCacheOptions {
   ttlMs?: number;
   fetchFn?: FetchFn;
   nowFn?: NowFn;
+  cacheStore?: SatelliteCacheStore;
 }
 
 export class InvalidGroupError extends Error {
@@ -130,11 +136,13 @@ export class CelesTrakCache {
   private readonly ttlMs: number;
   private readonly fetchFn: FetchFn;
   private readonly nowFn: NowFn;
+  private readonly cacheStore: SatelliteCacheStore;
 
   constructor(options: CelesTrakCacheOptions = {}) {
     this.ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
     this.fetchFn = options.fetchFn ?? fetch;
     this.nowFn = options.nowFn ?? Date.now;
+    this.cacheStore = options.cacheStore ?? { get: getCache, set: setCache };
   }
 
   async getGroup(group: string): Promise<GroupSatellitesResponse> {
@@ -147,7 +155,7 @@ export class CelesTrakCache {
     let cached: CacheEntry | null = null;
 
     try {
-      cached = await getCache<CacheEntry>(cacheKey);
+      cached = await this.cacheStore.get<CacheEntry>(cacheKey);
     } catch (error) {
       console.error("Redis read failed:", error);
     }
@@ -269,7 +277,7 @@ export class CelesTrakCache {
       };
 
       try {
-        await setCache(
+        await this.cacheStore.set(
           `orbital:satellites:${group}`,
           cacheEntry,
           CACHE_RETENTION_SECONDS,

@@ -4,6 +4,7 @@ import {
   DEFAULT_TTL_MS,
   InvalidGroupError,
   type OmmJsonRecord,
+  type CelesTrakCacheOptions,
   STARLINK_MAX_ITEMS,
   UpstreamFetchError,
 } from '../celestrakCache.ts'
@@ -30,13 +31,24 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
+function createTestCache(options: Omit<CelesTrakCacheOptions, 'cacheStore'> = {}) {
+  const values = new Map<string, unknown>()
+  return new CelesTrakCache({
+    ...options,
+    cacheStore: {
+      get: async <T>(key: string) => (values.get(key) as T | undefined) ?? null,
+      set: async <T>(key: string, value: T) => { values.set(key, value) },
+    },
+  })
+}
+
 describe('CelesTrakCache', () => {
   it('fetches live data on cache miss and sets fetchedAt and cacheStatus=live', async () => {
     const now = Date.UTC(2026, 11, 13, 12, 0, 0)
     const records = [makeOmmRecord(25544, 'ISS (ZARYA)')]
     const fetchFn = vi.fn(async () => jsonResponse(records))
 
-    const cache = new CelesTrakCache({
+    const cache = createTestCache({
       fetchFn,
       nowFn: () => now,
     })
@@ -58,7 +70,7 @@ describe('CelesTrakCache', () => {
     const records = [makeOmmRecord(25544, 'ISS (ZARYA)')]
     const fetchFn = vi.fn(async () => jsonResponse(records))
 
-    const cache = new CelesTrakCache({
+    const cache = createTestCache({
       fetchFn,
       nowFn: () => now,
     })
@@ -86,7 +98,7 @@ describe('CelesTrakCache', () => {
       .mockResolvedValueOnce(jsonResponse(initialRecords))
       .mockRejectedValueOnce(new Error('Network timeout'))
 
-    const cache = new CelesTrakCache({
+    const cache = createTestCache({
       fetchFn,
       nowFn: () => now,
     })
@@ -112,7 +124,7 @@ describe('CelesTrakCache', () => {
     )
     const fetchFn = vi.fn(async () => jsonResponse(manyStarlinks))
 
-    const cache = new CelesTrakCache({
+    const cache = createTestCache({
       fetchFn,
       nowFn: () => Date.UTC(2026, 11, 13, 12, 0, 0),
     })
@@ -128,7 +140,7 @@ describe('CelesTrakCache', () => {
 
   it('rejects unknown satellite groups with InvalidGroupError', async () => {
     const fetchFn = vi.fn()
-    const cache = new CelesTrakCache({ fetchFn })
+    const cache = createTestCache({ fetchFn })
 
     await expect(cache.getGroup('debris')).rejects.toBeInstanceOf(
       InvalidGroupError,
@@ -145,7 +157,7 @@ describe('CelesTrakCache', () => {
         }),
     )
 
-    const cache = new CelesTrakCache({
+    const cache = createTestCache({
       fetchFn,
       nowFn: () => Date.UTC(2026, 11, 13, 12, 0, 0),
     })
@@ -153,6 +165,8 @@ describe('CelesTrakCache', () => {
     const p1 = cache.getGroup('weather')
     const p2 = cache.getGroup('weather')
 
+    // Cache lookup is async; let both callers reach the in-flight request map.
+    await Promise.resolve()
     expect(fetchFn).toHaveBeenCalledTimes(1)
 
     const records = [makeOmmRecord(33591, 'NOAA 19')]
@@ -165,7 +179,7 @@ describe('CelesTrakCache', () => {
 
   it('throws UpstreamFetchError when upstream fails and no cache exists', async () => {
     const fetchFn = vi.fn(async () => jsonResponse({ error: 'down' }, 503))
-    const cache = new CelesTrakCache({ fetchFn })
+    const cache = createTestCache({ fetchFn })
 
     await expect(cache.getGroup('science')).rejects.toBeInstanceOf(
       UpstreamFetchError,

@@ -11,6 +11,8 @@ interface TelemetryHudProps {
   isFollowing: boolean
   onToggleFollow: () => void
   onClose: () => void
+  orbitVisible: boolean
+  onToggleOrbit: () => void
 }
 
 function formatCoordinate(value: number, posLabel: string, negLabel: string): string {
@@ -37,6 +39,8 @@ export function TelemetryHud({
   isFollowing,
   onToggleFollow,
   onClose,
+  orbitVisible,
+  onToggleOrbit,
 }: TelemetryHudProps) {
   if (!satellite || !telemetry) return null
 
@@ -86,6 +90,9 @@ export function TelemetryHud({
 
       {/* Follow Toggle */}
       <div className="mt-2 sm:mt-3">
+        <button type="button" onClick={onToggleOrbit} aria-pressed={orbitVisible} className="mb-2 w-full rounded-lg border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 transition hover:border-sky-400/40 hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-sky-300">
+          Orbit path: {orbitVisible ? 'Visible' : 'Hidden'}
+        </button>
         <button
           type="button"
           onClick={onToggleFollow}

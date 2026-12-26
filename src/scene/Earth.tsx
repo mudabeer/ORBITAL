@@ -1,8 +1,14 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { ATMOSPHERE_RADIUS, EARTH_RADIUS, getSunDirection } from './constants'
+import { createBoundaryGeometry, decodeBoundaryLines } from './boundaryGeometry'
+import boundaryData from './data/natural-earth-10m-boundaries.json'
+
+const boundaryFeatures = decodeBoundaryLines(boundaryData.lines).map((coordinates) => ({
+  geometry: { type: 'LineString', coordinates },
+}))
 
 const EARTH_VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
@@ -116,6 +122,9 @@ const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
 export function Earth() {
   const earthMatRef = useRef<THREE.ShaderMaterial>(null)
   const atmoMatRef = useRef<THREE.ShaderMaterial>(null)
+  const boundaryGeometry = useMemo(() => createBoundaryGeometry(boundaryFeatures, EARTH_RADIUS * 1.0015), [])
+
+  useEffect(() => () => boundaryGeometry.dispose(), [boundaryGeometry])
 
   const [dayMap, nightMap, specularMap, normalMap] = useTexture([
     '/textures/earth_day.jpg',
@@ -157,6 +166,9 @@ export function Earth() {
 
   return (
     <group>
+      <lineSegments geometry={boundaryGeometry} raycast={() => {}} renderOrder={1}>
+        <lineBasicMaterial color="#9bc8e8" transparent opacity={0.42} depthWrite={false} />
+      </lineSegments>
       <mesh>
         <sphereGeometry args={[EARTH_RADIUS, 96, 64]} />
         <shaderMaterial

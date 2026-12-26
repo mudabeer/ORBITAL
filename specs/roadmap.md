@@ -49,7 +49,8 @@ Work is organized into very small, verifiable vertical phases. Each phase produc
 
 ---
 
-### Phase 5: Satellite Explorer, Geographic Context & Polish
+### Phase 5: Satellite Explorer, Geographic Context & Polish ✅
+**Status:** Done
 **Goal:** Complete the v1 enthusiast & learner experience.
 - Build the Satellite Explorer panel: search by name or NORAD ID, filter by category, toggle orbital trajectories per selection, and save favorites in `localStorage`.
 - Add subtle country boundaries / geographic overlay on the 3D Earth.

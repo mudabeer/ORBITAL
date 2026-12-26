@@ -19,6 +19,8 @@ import {
 interface SpaceSceneProps {
   satellites: TrackedSatellite[]
   selectedSatellite: TrackedSatellite | null
+  focusedMarkerNoradId: number | null
+  selectedOrbitVisible: boolean
   isFollowing: boolean
   onSelectSatellite: (satellite: TrackedSatellite) => void
   onStopFollow: () => void
@@ -143,6 +145,8 @@ function CameraFollowController({
 export function SpaceScene({
   satellites,
   selectedSatellite,
+  focusedMarkerNoradId,
+  selectedOrbitVisible,
   isFollowing,
   onSelectSatellite,
   onStopFollow,
@@ -203,14 +207,15 @@ export function SpaceScene({
 
       <OrbitPath
         satellite={selectedSatellite}
-        isSelected={selectedSatellite !== null}
+        isSelected={selectedSatellite !== null && selectedOrbitVisible}
       />
       <SatelliteSwarm
         satellites={satellites}
         selectedNoradId={selectedSatellite?.noradId ?? null}
+        focusedNoradId={focusedMarkerNoradId}
         onSelect={onSelectSatellite}
       />
-      <SelectedSatelliteMarker satellite={selectedSatellite} />
+      <SelectedSatelliteMarker satellite={selectedSatellite} showTooltip={focusedMarkerNoradId === selectedSatellite?.noradId} />
 
       <OrbitControls
         ref={controlsRef}

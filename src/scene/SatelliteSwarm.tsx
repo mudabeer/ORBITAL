@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type ThreeEvent, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { Html } from '@react-three/drei'
 import {
   type SatelliteGroupId,
   type TrackedSatellite,
@@ -11,6 +12,7 @@ import { EARTH_RADIUS } from './constants'
 interface SatelliteSwarmProps {
   satellites: TrackedSatellite[]
   selectedNoradId: number | null
+  focusedNoradId: number | null
   onSelect: (satellite: TrackedSatellite) => void
 }
 
@@ -31,10 +33,15 @@ const _color = new THREE.Color()
 export function SatelliteSwarm({
   satellites,
   selectedNoradId,
+  focusedNoradId,
   onSelect,
 }: SatelliteSwarmProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const [hovered, setHovered] = useState(false)
+  const [hoveredSatellite, setHoveredSatellite] = useState<TrackedSatellite | null>(null)
+  const focusedSatellite = satellites.find((satellite) => satellite.noradId === focusedNoradId) ?? null
+  const tooltipSatellite = hoveredSatellite ?? focusedSatellite
+  const tooltipRef = useRef<THREE.Group>(null)
 
   const visibleSatellites = useMemo(
     () => satellites.filter((sat) => sat.noradId !== selectedNoradId),
@@ -87,6 +94,10 @@ export function SatelliteSwarm({
     }
 
     mesh.instanceMatrix.needsUpdate = true
+    if (tooltipSatellite && tooltipRef.current) {
+      const tooltipState = propagateSatellite(tooltipSatellite, now, EARTH_RADIUS)
+      if (tooltipState) tooltipRef.current.position.set(...tooltipState.position)
+    }
   })
 
   if (visibleSatellites.length === 0) return null
@@ -96,6 +107,7 @@ export function SatelliteSwarm({
     if (event.instanceId === undefined) return
     const clicked = visibleSatellites[event.instanceId]
     if (clicked) {
+      setHoveredSatellite(null)
       onSelect(clicked)
     }
   }
@@ -110,11 +122,16 @@ export function SatelliteSwarm({
       onPointerOver={(e) => {
         e.stopPropagation()
         setHovered(true)
+        if (e.instanceId !== undefined) setHoveredSatellite(visibleSatellites[e.instanceId] ?? null)
       }}
-      onPointerOut={() => setHovered(false)}
+      onPointerMove={(e) => {
+        if (e.instanceId !== undefined) setHoveredSatellite(visibleSatellites[e.instanceId] ?? null)
+      }}
+      onPointerOut={() => { setHovered(false); setHoveredSatellite(null) }}
     >
       <sphereGeometry args={[0.011, 10, 10]} />
       <meshBasicMaterial toneMapped={false} />
+      {tooltipSatellite && <group ref={tooltipRef}><Html center distanceFactor={7} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}><div className="rounded border border-sky-400/40 bg-slate-950/90 px-2 py-1 text-[10px] text-slate-100 shadow-lg">{tooltipSatellite.name}<span className="ml-2 font-mono text-sky-300">NORAD {tooltipSatellite.noradId}</span></div></Html></group>}
     </instancedMesh>
   )
 }
