@@ -1,3 +1,5 @@
+import dotenv from "dotenv";
+dotenv.config();
 import express, { type Request, type Response } from 'express'
 import { fileURLToPath } from 'node:url'
 import {
@@ -5,12 +7,19 @@ import {
   InvalidGroupError,
   UpstreamFetchError,
 } from './celestrakCache.ts'
+import redis, { connectRedis } from './redis.ts'
 
 export function createApp(cache: CelesTrakCache = new CelesTrakCache()) {
   const app = express()
 
-  app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true })
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    try {
+      await connectRedis()
+      await redis.ping()
+      res.json({ ok: true, redis: 'ok' })
+    } catch {
+      res.status(503).json({ ok: false, redis: 'unavailable' })
+    }
   })
 
   app.get('/api/satellites', async (req: Request, res: Response) => {
@@ -56,6 +65,8 @@ export function createApp(cache: CelesTrakCache = new CelesTrakCache()) {
   return app
 }
 
+
+
 const isMainModule =
   process.argv[1] !== undefined &&
   fileURLToPath(import.meta.url) === process.argv[1]
@@ -63,8 +74,12 @@ const isMainModule =
 if (isMainModule) {
   const port = Number(process.env.PORT ?? 3001)
   const app = createApp()
+
   app.listen(port, () => {
     console.log(`ORBITAL CelesTrak proxy listening on http://localhost:${port}`)
   })
+
+  
 }
+
 
