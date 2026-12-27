@@ -3,6 +3,7 @@
   <h1>ORBITAL</h1>
   <p><strong>Explore Earth. Track Beyond.</strong></p>
   <p>An interactive 3D satellite tracking experience powered by real orbital data.</p>
+  <p><a href="https://orbitalfrontend.vercel.app/">Open the live app</a></p>
   <p>
     <img src="https://img.shields.io/badge/SPACE-EXPLORATION-071525?style=flat-square" alt="Space exploration" />
     <img src="https://img.shields.io/badge/ORBITAL-DATA-28D7F2?style=flat-square&labelColor=050B14" alt="Orbital data" />
