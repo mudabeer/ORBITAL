@@ -84,9 +84,17 @@ Data freshness, calculation timestamps and source limitations should be communic
 
 The Express service proxies CelesTrak requests and caches satellite groups in Redis. Cache entries are fresh for 2 hours and retained for 24 hours to support stale responses when CelesTrak is unavailable. The Starlink group is capped at 150 records. Set `REDIS_URL` in the server environment to configure Redis. `GET /api/health` reports whether Redis is reachable.
 
-## Development
+## Development and deployment
 
-Install dependencies with `npm install`, then start the Vite client and Express server with `npm run dev`. The server listens on port `3001` by default; Vite proxies `/api` requests to it. Configure `REDIS_URL` for the Redis instance used by the server.
+Install dependencies with `npm install`, then start the Vite client and Express server with `npm run dev`. The server listens on port `3001` by default; Vite proxies `/api` requests to it. Copy `.env.example` to `.env` and configure `REDIS_URL` for the Redis instance used by the server.
+
+The repository includes `render.yaml` for the Express API and `vercel.json` for the Vite single-page app. Deploy the repository root to both services:
+
+1. Create the Render web service from the Blueprint. Set `REDIS_URL` to your Redis connection URL and `CORS_ORIGIN` to the exact Vercel production origin (for example, `https://your-project.vercel.app`). Add any Vercel preview or custom domains as comma-separated origins if they need API access. Render supplies `PORT`.
+2. Create a Vercel project using the repository root. The default Vite settings are `npm run build` and `dist`. Set `VITE_API_BASE_URL` to the public Render service origin, without a trailing slash (for example, `https://orbital-api.onrender.com`). This value is embedded in the client at build time, so redeploy Vercel after changing it.
+3. After both deploy, check `https://<render-service>/api/health` and open the Vercel site. `/api/health` reports Redis connectivity; satellite loading can still fall back to the bundled ISS dataset when the API is unavailable.
+
+The Render and Vercel settings are also documented in `.env.example`. Never commit real `.env` values.
 
 ## Project Principles
 

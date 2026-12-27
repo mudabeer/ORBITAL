@@ -12,6 +12,28 @@ import redis, { connectRedis } from './redis.ts'
 export function createApp(cache: CelesTrakCache = new CelesTrakCache()) {
   const app = express()
 
+  const allowedOrigins = (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+
+  app.use('/api', (req, res, next) => {
+    const origin = req.get('Origin')
+    if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin)
+      res.setHeader('Vary', 'Origin')
+      res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
+      res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type')
+    }
+
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(origin && allowedOrigins.includes(origin) ? 204 : 403)
+      return
+    }
+
+    next()
+  })
+
   app.get('/api/health', async (_req: Request, res: Response) => {
     try {
       await connectRedis()

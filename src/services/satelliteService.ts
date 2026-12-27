@@ -62,7 +62,8 @@ export function getFallbackSatelliteDataset(
 export async function fetchSatellites(
   options: FetchSatellitesOptions = {},
 ): Promise<SatelliteDataset> {
-  const endpoint = options.endpoint ?? '/api/satellites'
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '')
+  const endpoint = options.endpoint ?? `${apiBaseUrl ?? ''}/api/satellites`
   const fetchFn = options.fetchFn ?? fetch
 
   try {
