@@ -88,7 +88,7 @@ The Express service proxies CelesTrak requests and caches satellite groups in Re
 
 Install dependencies with `npm install`, then start the Vite client and Express server with `npm run dev`. The server listens on port `3001` by default; Vite proxies `/api` requests to it. Copy `.env.example` to `.env` and configure `REDIS_URL` for the Redis instance used by the server.
 
-The repository includes `render.yaml` for the Express API and `vercel.json` for the Vite single-page app. Deploy the repository root to both services:
+The repository includes `render.yaml` for the Express API and `vercel.json` for the Vite single-page app. Render uses `server/` as its root directory, with its own package manifest. Vercel uses the repository root. Configure the services as follows:
 
 1. Create the Render web service from the Blueprint. Set `REDIS_URL` to your Redis connection URL and `CORS_ORIGIN` to the exact Vercel production origin (for example, `https://your-project.vercel.app`). Add any Vercel preview or custom domains as comma-separated origins if they need API access. Render supplies `PORT`.
 2. Create a Vercel project using the repository root. The default Vite settings are `npm run build` and `dist`. Set `VITE_API_BASE_URL` to the public Render service origin, without a trailing slash (for example, `https://orbital-api.onrender.com`). This value is embedded in the client at build time, so redeploy Vercel after changing it.

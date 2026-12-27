@@ -2,8 +2,9 @@ services:
   - type: web
     name: orbital-api
     runtime: node
-    buildCommand: npm ci
-    startCommand: npm run server
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
     envVars:
       - key: NODE_VERSION
         value: 24.21.0
