@@ -12,114 +12,90 @@
 
 <hr />
 
-ORBITAL is an interactive 3D satellite tracking application designed to visualize Earth and track artificial satellites orbiting our planet using real orbital data.
+ORBITAL is a web app for exploring a 3D Earth and tracking artificial satellites using CelesTrak orbital elements and SGP4 propagation. It presents calculated positions and telemetry; it does not provide live spacecraft telemetry.
 
-The application aims to combine an immersive space exploration experience with practical satellite tracking capabilities.
+## Features
 
-## Vision
+- Interactive 3D Earth with day/night, surface detail, atmosphere, stars, and country boundaries.
+- Satellite positions and orbital paths calculated from CelesTrak GP / OMM data with `satellite.js`.
+- Curated Stations, Weather, Science, and Starlink groups, with Starlink limited to 150 records.
+- Explorer search by name or NORAD ID, category filters, favorites saved in browser `localStorage`, and orbit visibility controls.
+- Select a satellite to view its latitude, longitude, altitude, velocity, inclination, period, calculation time, and OMM epoch. Camera follow is available from the telemetry panel.
+- Data freshness status and a bundled ISS OMM fallback when the API cannot provide usable data.
+- Intro animation that respects reduced-motion preferences and can be skipped.
 
-Build an interactive platform where users can explore a realistic 3D representation of Earth, observe satellites moving in their actual orbits, and access information about their positions and orbital characteristics.
-
-The Earth should be the centrepiece of the experience, while satellite information and tracking controls should make the application genuinely useful.
-
-## Product Direction
-
-ORBITAL follows a hybrid visual direction:
-
-- A cinematic, realistic 3D Earth visualization.
-- A clean and minimal dark interface.
-- Interactive satellite tracking and exploration.
-- Floating information panels for satellite telemetry.
-- Subtle technical details without excessive futuristic decoration.
-
-The interface should balance visual experience with usability.
-
-## Core Features (Initial Direction)
-
-### 1. 3D Earth Visualization
-- Interactive 3D Earth.
-- Rotation, zoom and camera controls.
-- Realistic textures and atmospheric effects.
-- Country boundaries and geographic visualization.
-- Satellite markers positioned relative to Earth.
-
-### 2. Satellite Tracking
-- Display real artificial satellites orbiting Earth.
-- Calculate satellite positions using actual orbital data.
-- Visualize orbital trajectories.
-- Support satellite selection and camera following.
-- Begin with the International Space Station (ISS).
-
-### 3. Satellite Information
-- Satellite name and NORAD catalog ID.
-- Latitude and longitude.
-- Altitude and orbital velocity.
-- Orbital inclination and period.
-- Relevant orbital information where available.
-
-### 4. Satellite Explorer
-- Search satellites by name or catalog ID.
-- Filter satellites by category.
-- Select and follow satellites.
-- Toggle orbital trajectories.
-- Manage favourite satellites.
-
-## Data and Scientific Accuracy
-
-ORBITAL should use real orbital element data rather than arbitrary animations.
-
-Initial research directions include:
-
-- CelesTrak (GP / OMM JSON) for satellite orbital element data.
-- SGP4 propagation through satellite.js.
-- Appropriate coordinate transformations for positioning satellites on the 3D Earth.
-
-The application must distinguish calculated satellite positions from actual live telemetry.
-
-Data freshness, calculation timestamps and source limitations should be communicated clearly.
-
-## Technology Stack
+## Technology
 
 | Area | Technology |
 |---|---|
-| Frontend | React + Vite |
-| Styling | Tailwind CSS |
-| 3D rendering | Three.js |
-| React 3D integration | React Three Fiber |
-| 3D utilities | Drei |
-| Orbital calculations | satellite.js |
-| API | Node.js + Express |
-| Satellite data | CelesTrak GP / OMM JSON |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| 3D rendering | Three.js, React Three Fiber, Drei |
+| Orbital calculations | `satellite.js` (SGP4) |
+| API | Node.js, Express |
+| Upstream data | CelesTrak GP / OMM JSON |
 | Shared cache | Redis |
+| Tests | Vitest |
 
-The Express service proxies CelesTrak requests and caches satellite groups in Redis. Cache entries are fresh for 2 hours and retained for 24 hours to support stale responses when CelesTrak is unavailable. The Starlink group is capped at 150 records. Set `REDIS_URL` in the server environment to configure Redis. `GET /api/health` reports whether Redis is reachable.
+The orbital math in `src/orbital/` is kept independent of React and Three.js. The Express API fetches and caches CelesTrak groups. Redis entries are fresh for two hours and retained for 24 hours for stale-on-error responses. Concurrent refreshes for the same group are deduplicated in-process.
 
-## Development and deployment
+## Requirements
 
-Install dependencies with `npm install`, then start the Vite client and Express server with `npm run dev`. The server listens on port `3001` by default; Vite proxies `/api` requests to it. Copy `.env.example` to `.env` and configure `REDIS_URL` for the Redis instance used by the server.
+- Node.js 24 or newer for the server's native TypeScript execution.
+- A Redis instance for the shared persistent API cache.
 
-The repository includes `render.yaml` for the Express API and `vercel.json` for the Vite single-page app. Render uses `server/` as its root directory, with its own package manifest. Vercel uses the repository root. Configure the services as follows:
+## Local development
 
-1. Create the Render web service from the Blueprint. Set `REDIS_URL` to your Redis connection URL and `CORS_ORIGIN` to the exact Vercel production origin (for example, `https://your-project.vercel.app`). Add any Vercel preview or custom domains as comma-separated origins if they need API access. Render supplies `PORT`.
-2. Create a Vercel project using the repository root. The default Vite settings are `npm run build` and `dist`. Set `VITE_API_BASE_URL` to the public Render service origin, without a trailing slash (for example, `https://orbital-api.onrender.com`). This value is embedded in the client at build time, so redeploy Vercel after changing it.
-3. After both deploy, check `https://<render-service>/api/health` and open the Vercel site. `/api/health` reports Redis connectivity; satellite loading can still fall back to the bundled ISS dataset when the API is unavailable.
+1. Install the root dependencies with `npm install`.
+2. Copy `.env.example` to `.env` and set `REDIS_URL` to your Redis connection URL. The default `CORS_ORIGIN` permits the local Vite origin.
+3. Start the client and API together with `npm run dev`.
+4. Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 
-The Render and Vercel settings are also documented in `.env.example`. Never commit real `.env` values.
+The client uses Vite's `/api` proxy to reach the API on port `3001`. Run `npm run dev:client` and `npm run dev:server` separately when needed. `npm run server` starts the API without watch mode. The server package is standalone; from `server/`, run `npm install` and `npm start`.
 
-## Project Principles
+Available root scripts:
 
-- Prioritize understanding over blindly generating code.
-- Prefer simple, maintainable and modular architecture.
-- Keep orbital calculations independent of 3D rendering.
-- Prioritize scientific correctness.
-- Avoid unnecessary dependencies and overengineering.
-- Document important technical decisions.
-- Verify implementations against agreed specifications.
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite and the API in watch mode |
+| `npm run build` | Type-check and create the production frontend build in `dist/` |
+| `npm run preview` | Preview the production frontend build |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Run Vitest in watch mode |
 
-## Brand Identity & Assets
+## API
 
-ORBITAL uses the **Orbital Ring (Concept 01)** brand identity:
+| Method and path | Description |
+|---|---|
+| `GET /api/health` | Check API and Redis connectivity; returns HTTP 503 when Redis is unavailable. |
+| `GET /api/satellites` | Return all available curated groups. A group may be omitted if its upstream request fails; the response marks partial or stale data. |
+| `GET /api/satellites?group=stations` | Return one group. Valid group values are `stations`, `weather`, `science`, and `starlink`. |
 
-- Vector logo marks (dark, light, monochrome variants) are stored in `public/brand/` and the browser favicon is at `public/favicon.svg`.
-- Color tokens (`#071525` Deep Navy, `#050B14` Near-Black, `#28D7F2` Electric Cyan, `#287BFF` Satellite Blue, `#F4F7FB` Space White), typography, and clearspace rules are documented in `specs/brand-identity.md`.
-- The cinematic opening intro (`src/components/OrbitalIntro.tsx`, `src/components/OrbitalIntro.css`) uses `public/brand/orbital-mark-dark.svg`, matches the `#03060d` space background, supports `SKIP INTRO` / `Escape` and `prefers-reduced-motion`, and coordinates its transition with 3D Earth readiness in `src/scene/SpaceScene.tsx`.
+The API's `CORS_ORIGIN` setting is a comma-separated list of exact browser origins. Requests without an `Origin` header are allowed for server-to-server use.
+
+## Deployment
+
+The repository includes `render.yaml` for the Express API and `vercel.json` for the Vite single-page app. Render uses `server/` as its root directory; Vercel uses the repository root.
+
+1. Create the Render web service from the Blueprint. Set `REDIS_URL` and `CORS_ORIGIN` to the exact Vercel production origin (for example, `https://your-project.vercel.app`). Add preview or custom domains as comma-separated origins if they need API access. Render supplies `PORT`.
+2. Create a Vercel project from the repository root. The configured build command is `npm run build` and the output directory is `dist`. Set `VITE_API_BASE_URL` to the public Render service origin without a trailing slash (for example, `https://orbital-api.onrender.com`). This value is embedded at build time, so redeploy after changing it.
+3. Check `https://<render-service>/api/health`, then open the Vercel site. Satellite data can use the bundled ISS fallback if the API cannot provide usable data.
+
+`VITE_API_BASE_URL`, `REDIS_URL`, and `CORS_ORIGIN` are listed in `.env.example`. Never commit real `.env` values.
+
+## Project layout
+
+```text
+src/
+  components/   Explorer, telemetry HUD, navigation, and intro UI
+  orbital/      OMM parsing, SGP4 propagation, coordinates, and orbit sampling
+  scene/        Earth, satellite markers, orbit paths, and 3D scene
+  services/     Frontend satellite API client and fallback data handling
+server/         Express API and CelesTrak / Redis cache
+specs/          Product, technical, brand, and implementation documents
+public/         Brand assets, favicon, and Earth textures
+```
+
+## Brand
+
+ORBITAL uses the **Orbital Ring (Concept 01)** identity. Logo variants are in `public/brand/`, and the favicon is `public/favicon.svg`. Colors, typography, and clearspace rules are documented in [specs/brand-identity.md](specs/brand-identity.md).
