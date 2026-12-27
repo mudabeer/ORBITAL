@@ -1,6 +1,16 @@
-# ORBITAL
+<div align="center">
+  <img src="public/brand/orbital-mark-dark.svg" alt="ORBITAL orbital ring mark" width="88" height="88" />
+  <h1>ORBITAL</h1>
+  <p><strong>Explore Earth. Track Beyond.</strong></p>
+  <p>An interactive 3D satellite tracking experience powered by real orbital data.</p>
+  <p>
+    <img src="https://img.shields.io/badge/SPACE-EXPLORATION-071525?style=flat-square" alt="Space exploration" />
+    <img src="https://img.shields.io/badge/ORBITAL-DATA-28D7F2?style=flat-square&labelColor=050B14" alt="Orbital data" />
+    <img src="https://img.shields.io/badge/3D-EARTH-287BFF?style=flat-square&labelColor=050B14" alt="3D Earth" />
+  </p>
+</div>
 
-> Explore Earth. Track Beyond.
+<hr />
 
 ORBITAL is an interactive 3D satellite tracking application designed to visualize Earth and track artificial satellites orbiting our planet using real orbital data.
 
