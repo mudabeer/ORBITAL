@@ -7,6 +7,7 @@ import { EARTH_RADIUS } from './constants'
 
 interface SelectedSatelliteMarkerProps {
   satellite: TrackedSatellite | null
+  simulationTime: Date
   showTooltip?: boolean
 }
 
@@ -14,7 +15,7 @@ interface SelectedSatelliteMarkerProps {
  * Renders the currently selected satellite at its real-time SGP4-propagated
  * position with a distinct glowing beacon, pulsing halo, and label.
  */
-export function SelectedSatelliteMarker({ satellite, showTooltip = false }: SelectedSatelliteMarkerProps) {
+export function SelectedSatelliteMarker({ satellite, simulationTime, showTooltip = false }: SelectedSatelliteMarkerProps) {
   const groupRef = useRef<THREE.Group>(null)
   const haloRef = useRef<THREE.Mesh>(null)
   const elapsedRef = useRef(0)
@@ -23,18 +24,18 @@ export function SelectedSatelliteMarker({ satellite, showTooltip = false }: Sele
   const initialPosition = useMemo<[number, number, number]>(() => {
     if (!satellite) return [0, 0, 0]
     return (
-      propagateSatellite(satellite, new Date(), EARTH_RADIUS)?.position ?? [
+      propagateSatellite(satellite, simulationTime, EARTH_RADIUS)?.position ?? [
         0, 0, 0,
       ]
     )
-  }, [satellite])
+  }, [satellite, simulationTime])
 
   useFrame((_, delta) => {
     if (!satellite || !groupRef.current) return
 
     elapsedRef.current += delta
 
-    const state = propagateSatellite(satellite, new Date(), EARTH_RADIUS)
+    const state = propagateSatellite(satellite, simulationTime, EARTH_RADIUS)
     if (state) {
       groupRef.current.position.set(
         state.position[0],

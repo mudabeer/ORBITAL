@@ -17,6 +17,7 @@ import {
 } from './constants'
 
 interface SpaceSceneProps {
+  simulationTime: Date
   satellites: TrackedSatellite[]
   selectedSatellite: TrackedSatellite | null
   focusedMarkerNoradId: number | null
@@ -67,6 +68,7 @@ function ResponsiveCamera() {
 
 interface CameraFollowControllerProps {
   satellite: TrackedSatellite | null
+  simulationTime: Date
   isFollowing: boolean
   controlsRef: React.RefObject<OrbitControlsImpl | null>
 }
@@ -78,6 +80,7 @@ const _camDir = new THREE.Vector3()
 /** Smoothly aligns the camera over the followed satellite while preserving zoom. */
 function CameraFollowController({
   satellite,
+  simulationTime,
   isFollowing,
   controlsRef,
 }: CameraFollowControllerProps) {
@@ -92,7 +95,7 @@ function CameraFollowController({
   useFrame(({ camera }, delta) => {
     if (!isFollowing || !satellite) return
 
-    const state = propagateSatellite(satellite, new Date(), EARTH_RADIUS)
+    const state = propagateSatellite(satellite, simulationTime, EARTH_RADIUS)
     if (!state) return
 
     _satPos.set(state.position[0], state.position[1], state.position[2])
@@ -143,6 +146,7 @@ function CameraFollowController({
 }
 
 export function SpaceScene({
+  simulationTime,
   satellites,
   selectedSatellite,
   focusedMarkerNoradId,
@@ -186,6 +190,7 @@ export function SpaceScene({
       <ResponsiveCamera />
       <CameraFollowController
         satellite={selectedSatellite}
+        simulationTime={simulationTime}
         isFollowing={isFollowing}
         controlsRef={controlsRef}
       />
@@ -201,21 +206,23 @@ export function SpaceScene({
       />
 
       <Suspense fallback={null}>
-        <Earth />
+        <Earth simulationTime={simulationTime} />
         <SceneReadyNotifier onReady={onReady} />
       </Suspense>
 
       <OrbitPath
         satellite={selectedSatellite}
+        simulationTime={simulationTime}
         isSelected={selectedSatellite !== null && selectedOrbitVisible}
       />
       <SatelliteSwarm
         satellites={satellites}
+        simulationTime={simulationTime}
         selectedNoradId={selectedSatellite?.noradId ?? null}
         focusedNoradId={focusedMarkerNoradId}
         onSelect={onSelectSatellite}
       />
-      <SelectedSatelliteMarker satellite={selectedSatellite} showTooltip={focusedMarkerNoradId === selectedSatellite?.noradId} />
+      <SelectedSatelliteMarker satellite={selectedSatellite} simulationTime={simulationTime} showTooltip={focusedMarkerNoradId === selectedSatellite?.noradId} />
 
       <OrbitControls
         ref={controlsRef}

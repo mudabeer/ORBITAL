@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Line } from '@react-three/drei'
 import * as THREE from 'three'
 import { type ParsedSatellite, sampleOrbitPath } from '../orbital'
@@ -6,6 +6,7 @@ import { EARTH_RADIUS } from './constants'
 
 interface OrbitPathProps {
   satellite: ParsedSatellite | null
+  simulationTime: Date
   isSelected: boolean
 }
 
@@ -15,7 +16,6 @@ interface DirectionMarker {
 }
 
 const ORBIT_STEPS = 120
-const REFRESH_INTERVAL_MS = 30_000
 const UP_AXIS = new THREE.Vector3(0, 1, 0)
 const MARKER_COUNT = 8
 
@@ -23,24 +23,14 @@ const MARKER_COUNT = 8
  * Renders a uniform 1-orbit SGP4 trajectory arc centered on the current time,
  * with small directional cones along the tangent indicating past-to-future travel.
  */
-export function OrbitPath({ satellite, isSelected }: OrbitPathProps) {
-  const [tickMs, setTickMs] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (!isSelected || !satellite) return
-    const id = window.setInterval(() => {
-      setTickMs(Date.now())
-    }, REFRESH_INTERVAL_MS)
-    return () => window.clearInterval(id)
-  }, [isSelected, satellite])
-
+export function OrbitPath({ satellite, simulationTime, isSelected }: OrbitPathProps) {
   const points = useMemo(() => {
     if (!isSelected || !satellite) return []
-    return sampleOrbitPath(satellite, new Date(tickMs), {
+    return sampleOrbitPath(satellite, simulationTime, {
       steps: ORBIT_STEPS,
       earthRadiusUnits: EARTH_RADIUS,
     })
-  }, [isSelected, satellite, tickMs])
+  }, [isSelected, satellite, simulationTime])
 
   const directionMarkers = useMemo<DirectionMarker[]>(() => {
     if (points.length < 3) return []

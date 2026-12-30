@@ -12,6 +12,8 @@ import Navbar from './components/Navbar'
 import OrbitalIntro from './components/OrbitalIntro'
 import { SatelliteExplorer } from './components/SatelliteExplorer'
 import { readFavoriteIds, writeFavoriteIds } from './components/explorerState'
+import { SimulationControls } from './components/SimulationControls'
+import { advanceClock, createLiveClock, pauseClock, playClock, setClockDirection, setClockRate, syncClock, type SimulationClockState } from './orbital/simulationClock'
 import {
   type SatelliteDataset,
   fetchSatellites,
@@ -37,7 +39,7 @@ export function App() {
   )
   const hasUserInteractedRef = useRef(false)
   const [isFollowing, setIsFollowing] = useState(false)
-  const [now, setNow] = useState(() => new Date())
+  const [clock, setClock] = useState<SimulationClockState>(() => createLiveClock())
   const [showIntro, setShowIntro] = useState(() => !hasPlayedIntro)
   const [isSceneReady, setIsSceneReady] = useState(false)
   const [favorites, setFavorites] = useState<number[]>(() => readFavoriteIds())
@@ -84,13 +86,26 @@ export function App() {
   )
 
   useEffect(() => {
-    if (!selectedSatellite) return
-
-    const id = window.setInterval(() => {
-      setNow(new Date())
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [selectedSatellite])
+    let frame = 0
+    let previous = performance.now()
+    let lastCommit = previous
+    let accumulatedElapsed = 0
+    const tick = (time: number) => {
+      const elapsed = time - previous
+      previous = time
+      if (Number.isFinite(elapsed) && elapsed > 0) accumulatedElapsed += elapsed
+      if (time - lastCommit >= 80) {
+        const elapsedToApply = accumulatedElapsed
+        accumulatedElapsed = 0
+        setClock(current => current.live ? { ...current, timestampMs: Date.now() } : advanceClock(current, elapsedToApply))
+        lastCommit = time
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  const now = useMemo(() => new Date(clock.timestampMs), [clock.timestampMs])
 
   const telemetry = useMemo<SatelliteState | null>(() => {
     if (!selectedSatellite) return null
@@ -100,7 +115,6 @@ export function App() {
   const handleSelectSatellite = useCallback((satellite: TrackedSatellite) => {
     hasUserInteractedRef.current = true
     setSelectedNoradId(satellite.noradId)
-    setNow(new Date())
   }, [])
 
   const handleToggleFavorite = useCallback((noradId: number) => {
@@ -156,6 +170,7 @@ export function App() {
       <SpaceScene
         satellites={dataset.satellites}
         selectedSatellite={selectedSatellite}
+        simulationTime={now}
         focusedMarkerNoradId={focusedMarkerNoradId}
         selectedOrbitVisible={selectedSatellite ? !hiddenOrbitIds.includes(selectedSatellite.noradId) : false}
         isFollowing={isFollowing}
@@ -163,6 +178,7 @@ export function App() {
         onStopFollow={handleStopFollow}
         onReady={handleSceneReady}
       />
+      <SimulationControls clock={clock} onPlay={() => setClock(playClock)} onPause={() => setClock(pauseClock)} onDirection={(direction) => setClock(current => setClockDirection(current, direction))} onRate={(rate) => setClock(current => setClockRate(current, rate))} onLive={() => setClock(syncClock)} />
       <SatelliteExplorer
         satellites={dataset.satellites}
         selectedNoradId={selectedNoradId}

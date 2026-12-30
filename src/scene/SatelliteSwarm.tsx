@@ -11,6 +11,7 @@ import { EARTH_RADIUS } from './constants'
 
 interface SatelliteSwarmProps {
   satellites: TrackedSatellite[]
+  simulationTime: Date
   selectedNoradId: number | null
   focusedNoradId: number | null
   onSelect: (satellite: TrackedSatellite) => void
@@ -32,6 +33,7 @@ const _color = new THREE.Color()
  */
 export function SatelliteSwarm({
   satellites,
+  simulationTime,
   selectedNoradId,
   focusedNoradId,
   onSelect,
@@ -74,7 +76,7 @@ export function SatelliteSwarm({
     const mesh = meshRef.current
     if (!mesh || visibleSatellites.length === 0) return
 
-    const now = new Date()
+    const now = simulationTime
     mesh.count = visibleSatellites.length
 
     for (let i = 0; i < visibleSatellites.length; i++) {

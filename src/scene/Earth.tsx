@@ -119,7 +119,7 @@ const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
   }
 `
 
-export function Earth() {
+export function Earth({ simulationTime }: { simulationTime: Date }) {
   const earthMatRef = useRef<THREE.ShaderMaterial>(null)
   const atmoMatRef = useRef<THREE.ShaderMaterial>(null)
   const boundaryGeometry = useMemo(() => createBoundaryGeometry(boundaryFeatures, EARTH_RADIUS * 1.0015), [])
@@ -153,9 +153,9 @@ export function Earth() {
     [initialSun],
   )
 
-  // Keep solar direction synced with real-time UTC
+  // Keep the terminator synchronized with simulation UTC.
   useFrame(() => {
-    const [sx, sy, sz] = getSunDirection()
+    const [sx, sy, sz] = getSunDirection(simulationTime)
     if (earthMatRef.current) {
       earthMatRef.current.uniforms.uSunDirection.value.set(sx, sy, sz)
     }

@@ -57,3 +57,13 @@ Work is organized into very small, verifiable vertical phases. Each phase produc
 - Visual and performance polish (hover tooltips, smooth transitions, responsive HUD layout).
 - **Done when:** Users can search, filter, favorite, inspect telemetry, and follow any tracked satellite cleanly.
 
+---
+
+### Phase 6: Simulation Time & Earth Appearance ⏳
+**Status:** Spec ready for implementation
+**Goal:** Let users explore satellite positions at past and future times and switch Earth’s surface style without disturbing existing tracking interactions.
+- Add a central `SimulationClock` with play, pause, rewind, fast-forward, live sync, UTC display, and selectable 1×, 10×, 60×, 100×, and 1000× rates.
+- Propagate satellite positions and sample orbit paths at simulation time using the existing SGP4 implementation.
+- Add an Earth appearance selector for NASA Blue Marble imagery and the existing ORBITAL dark vector style, with previews and runtime switching over shared Earth geometry.
+- **Done when:** Satellite positions and paths agree with the displayed UTC simulation time, and users can switch Earth appearances without reloading or losing scene interactions.
+

@@ -25,6 +25,10 @@ ORBITAL is a web app for exploring a 3D Earth and tracking artificial satellites
 - Data freshness status and a bundled ISS OMM fallback when the API cannot provide usable data.
 - Intro animation that respects reduced-motion preferences and can be skipped.
 
+## Next phase
+
+Phase 6 is specified in [specs/2026-12-29-simulation-time-earth-appearance/](specs/2026-12-29-simulation-time-earth-appearance/). It adds a UTC simulation clock with playback rates from 1× to 1000×, satellite propagation and orbit paths tied to simulation time, and runtime selection between NASA Blue Marble imagery and ORBITAL's dark vector Earth appearance. These capabilities are planned and are not described as available in the current app.
+
 ## Technology
 
 | Area | Technology |
@@ -37,7 +41,7 @@ ORBITAL is a web app for exploring a 3D Earth and tracking artificial satellites
 | Shared cache | Redis |
 | Tests | Vitest |
 
-The orbital math in `src/orbital/` is kept independent of React and Three.js. The Express API fetches and caches CelesTrak groups. Redis entries are fresh for two hours and retained for 24 hours for stale-on-error responses. Concurrent refreshes for the same group are deduplicated in-process.
+The orbital math in `src/orbital/` is kept independent of React and Three.js. The Express API fetches and caches CelesTrak groups. Redis entries are fresh for two hours and retained for 24 hours for stale-on-error responses. Concurrent refreshes for the same group are deduplicated in-process. The upcoming simulation clock is application state shared with propagation and rendering; it does not change the orbital module's rendering independence.
 
 ## Requirements
 

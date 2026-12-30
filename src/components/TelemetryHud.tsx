@@ -53,7 +53,7 @@ export function TelemetryHud({
   return (
     <aside
       aria-label="Satellite telemetry"
-      className="pointer-events-auto fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 max-h-[42dvh] overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-950/85 p-3 text-slate-100 shadow-2xl backdrop-blur-md sm:inset-x-auto sm:right-5 sm:bottom-5 sm:max-h-none sm:w-80 sm:p-4"
+      className="pointer-events-auto fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 max-h-[21dvh] overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-950/85 p-3 text-slate-100 shadow-2xl backdrop-blur-md md:inset-x-auto md:right-5 md:bottom-5 md:max-h-none md:w-80 md:p-4"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
