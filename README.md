@@ -22,12 +22,13 @@ ORBITAL is a web app for exploring a 3D Earth and tracking artificial satellites
 - Curated Stations, Weather, Science, and Starlink groups, with Starlink limited to 150 records.
 - Explorer search by name or NORAD ID, category filters, favorites saved in browser `localStorage`, and orbit visibility controls.
 - Select a satellite to view its latitude, longitude, altitude, velocity, inclination, period, calculation time, and OMM epoch. Camera follow is available from the telemetry panel.
+- Simulation clock controls for live sync, pause, reverse/forward playback, and 1×, 10×, 60×, 100×, and 1000× rates. Satellite positions, orbit paths, telemetry, and the Earth terminator use the displayed UTC simulation time.
 - Data freshness status and a bundled ISS OMM fallback when the API cannot provide usable data.
 - Intro animation that respects reduced-motion preferences and can be skipped.
 
-## Next phase
+Earth appearance switching between NASA Blue Marble and the ORBITAL dark vector style remains deferred; the current Earth appearance is unchanged.
 
-Phase 6 is specified in [specs/2026-12-29-simulation-time-earth-appearance/](specs/2026-12-29-simulation-time-earth-appearance/). It adds a UTC simulation clock with playback rates from 1× to 1000×, satellite propagation and orbit paths tied to simulation time, and runtime selection between NASA Blue Marble imagery and ORBITAL's dark vector Earth appearance. These capabilities are planned and are not described as available in the current app.
+The simulation clock implementation and its validation record are documented in [specs/2026-12-29-simulation-time-earth-appearance/](specs/2026-12-29-simulation-time-earth-appearance/).
 
 ## Technology
 
@@ -41,17 +42,18 @@ Phase 6 is specified in [specs/2026-12-29-simulation-time-earth-appearance/](spe
 | Shared cache | Redis |
 | Tests | Vitest |
 
-The orbital math in `src/orbital/` is kept independent of React and Three.js. The Express API fetches and caches CelesTrak groups. Redis entries are fresh for two hours and retained for 24 hours for stale-on-error responses. Concurrent refreshes for the same group are deduplicated in-process. The upcoming simulation clock is application state shared with propagation and rendering; it does not change the orbital module's rendering independence.
+The orbital math in `src/orbital/` is kept independent of React and Three.js. The application owns simulation time and passes it to propagation, telemetry, orbit sampling, and scene rendering. The Express API fetches and caches CelesTrak groups. Redis entries are fresh for two hours and retained for 24 hours for stale-on-error responses. Concurrent refreshes for the same group are deduplicated in-process.
 
 ## Requirements
 
 - Node.js 24 or newer for the server's native TypeScript execution.
 - A Redis instance for the shared persistent API cache.
+- `GEMINI_API_KEY` to use the optional satellite research endpoint.
 
 ## Local development
 
 1. Install the root dependencies with `npm install`.
-2. Copy `.env.example` to `.env` and set `REDIS_URL` to your Redis connection URL. The default `CORS_ORIGIN` permits the local Vite origin.
+2. Copy `.env.example` to `.env`, set `REDIS_URL` to your Redis connection URL, and set `GEMINI_API_KEY` if you want to enable satellite research. The default `CORS_ORIGIN` permits the local Vite origin. For standalone server setup from `server/`, copy `server/.env.example` to `server/.env`.
 3. Start the client and API together with `npm run dev`.
 4. Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 
@@ -75,6 +77,7 @@ Available root scripts:
 | `GET /api/health` | Check API and Redis connectivity; returns HTTP 503 when Redis is unavailable. |
 | `GET /api/satellites` | Return all available curated groups. A group may be omitted if its upstream request fails; the response marks partial or stale data. |
 | `GET /api/satellites?group=stations` | Return one group. Valid group values are `stations`, `weather`, `science`, and `starlink`. |
+| `GET /api/gemini?name=<satellite>` | Return a generated plain-English research summary for a satellite. Requires `GEMINI_API_KEY` on the server. |
 
 The API's `CORS_ORIGIN` setting is a comma-separated list of exact browser origins. Requests without an `Origin` header are allowed for server-to-server use.
 

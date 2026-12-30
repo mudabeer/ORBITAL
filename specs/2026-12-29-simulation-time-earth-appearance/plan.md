@@ -1,6 +1,6 @@
 # Phase 6: Simulation Time & Earth Appearance — Implementation Plan
 
-**Status:** Ready for implementation after spec review.  
+**Status:** Done for simulation time. Earth appearance task group deferred.
 **Date:** 2026-12-29  
 **Branch:** `feat/simulation-time-earth-appearance`
 
@@ -25,7 +25,7 @@
 2. Wire all controls to the central clock state and clearly distinguish live, playing, paused, and offset states. Rate changes while paused must not resume playback.
 3. Add keyboard, focus, labeling, responsive layout, and component tests for control behavior and state presentation.
 
-## Task Group 4: Earth Appearance Assets and Runtime Switching (`src/scene/`, assets)
+## Task Group 4: Earth Appearance Assets and Runtime Switching (`src/scene/`, assets) — Deferred
 
 1. Identify the existing dark vector Earth source and package/prepare a compatible NASA Blue Marble asset. Record source and redistribution/license/attribution details alongside the asset or in repository documentation.
 2. Add a typed appearance selection that switches Earth surface material/texture on shared Earth geometry. Preserve boundaries, atmosphere, lighting, coordinate alignment, camera state, selection, and follow mode.

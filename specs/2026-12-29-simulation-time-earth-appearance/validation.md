@@ -25,11 +25,12 @@
 
 ## 3. Validation Run Record
 
-**2026-12-29**
+**2026-12-30**
 
-- `npm test`: passed (7 files, 31 tests).
-- `npm run build`: passed. Vite reports the existing satellite.js Node module externalization notices and a large-chunk warning.
+- `npm test`: passed (8 files, 35 tests), including Gemini endpoint configuration, input validation, response, and provider-failure coverage.
+- `npm run build`: passed. Vite reports satellite.js Node module externalization notices and a large-chunk warning.
 - `npm run lint`: passed with no warnings.
 - `git diff --check`: passed.
-- Browser verification: not run in this environment.
-- Earth appearance switching was dropped from implementation scope; the existing bundled Earth rendering remains unchanged.
+- Gemini API calls were not sent because no real provider key was supplied; configured and unconfigured behavior is covered using a stubbed provider.
+- Browser verification: not run in this environment, so visual and keyboard interaction criteria remain unverified.
+- Earth appearance switching was dropped from implementation scope; the existing Earth rendering remains unchanged. Automated coverage for propagation/path integration, preserved follow state, and Earth appearance selection is not present in this implementation.

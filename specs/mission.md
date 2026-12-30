@@ -27,7 +27,6 @@ ORBITAL is an interactive 3D satellite tracking web application that visualizes 
 - SGP4 position propagation starting with the International Space Station (ISS), expanding to curated CelesTrak satellite groups, at live or user-controlled simulation time.
 - Orbital trajectory visualization, satellite selection, and camera follow mode.
 - Simulation clock controls for play, pause, rewind, fast-forward, live sync, UTC display, and selectable playback rates.
-- Runtime Earth appearance selection between NASA Blue Marble imagery and ORBITAL's dark vector style while preserving scene interactions.
 - Floating telemetry panel (Name, NORAD Catalog ID, Lat/Lon, Altitude, Velocity, Inclination, Period, Data Timestamp).
 - Satellite Explorer (search by name/NORAD ID, filter by category, toggle trajectories, client-side favorites).
 

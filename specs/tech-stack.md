@@ -23,9 +23,8 @@
 - `src/orbital/` — Pure TypeScript module wrapping `satellite.js`. Responsible for parsing OMM JSON data, SGP4 propagation, coordinate frame conversions (ECI → ECF → 3D scene coordinates), velocity/period calculations, and orbit arc sampling. Time-dependent functions receive an explicit simulation `Date`; they do not read wall-clock time internally. **Zero Three.js or React imports.**
 - `src/scene/` — R3F / Three.js components (Earth globe, atmosphere, lighting, starfield, satellite markers, orbit paths, camera controller). Consumes plain numeric coordinates/vectors from `src/orbital/`.
 - `src/components/` — Minimal dark UI overlays (telemetry HUD, satellite explorer, freshness/status indicator).
-- Application state — Owns the central simulation clock and Earth appearance selection. Passes the same simulation time to propagation, orbit sampling, telemetry, and scene rendering. Clock controls and appearance UI remain outside `src/orbital/`.
-- `public/textures/` — Project-controlled Earth appearance assets. Any added NASA Blue Marble asset must include source and license/attribution documentation; appearance changes reuse shared Earth geometry.
-- `server/` — Lightweight Express proxy and Redis cache for CelesTrak endpoints; `/api/health` checks Redis availability.
+- Application state — Owns the central simulation clock and passes the same simulation time to propagation, orbit sampling, telemetry, and scene rendering. Clock controls remain outside `src/orbital/`.
+- `server/` — Lightweight Express proxy and Redis cache for CelesTrak endpoints; `/api/health` checks Redis availability and `/api/gemini` provides optional generated satellite research when `GEMINI_API_KEY` is configured.
 
 ## 4. Testing & Verification
 - **Unit Tests:** Vitest for `src/orbital/` (coordinate conversions, SGP4 propagation sanity checks, orbital period/velocity math) and server cache behavior.

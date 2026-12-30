@@ -10,9 +10,85 @@ import {
 import redis, { connectRedis } from "./redis.ts";
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({});
+export type GeminiResearch = (name: string) => Promise<string>;
 
-export function createApp(cache: CelesTrakCache = new CelesTrakCache()) {
+export function createGeminiResearch(
+  apiKey = process.env.GEMINI_API_KEY,
+): GeminiResearch | null {
+  const configuredKey = apiKey?.trim();
+  if (!configuredKey) return null;
+
+  const ai = new GoogleGenAI({ apiKey: configuredKey });
+  return async (name: string) => {
+    const interaction = await ai.interactions.create({
+      model: "gemini-helium",
+      input: [
+        "You are a space research assistant for ORBITAL.",
+        "",
+        `Research ${name}.`,
+        "",
+        "Explain:",
+        "1. What is it?",
+        "2. Why was it launched?",
+        "3. What is its primary mission?",
+        "4. Which organizations operate it?",
+        "5. What makes it interesting?",
+        "",
+        "Use reliable information.",
+        "Avoid guessing.",
+        "Explain everything in simple English.",
+        "Include references to your sources.",
+      ].join("\n"),
+    });
+    const outputText = interaction.output_text?.trim();
+    if (!outputText) throw new Error("Gemini returned an empty response.");
+    return outputText;
+  };
+}
+
+export type GeminiResearchResult = {
+  status: number;
+  body: { ok?: boolean; msg?: string; error?: string };
+};
+
+export async function runGeminiResearch(
+  nameParam: unknown,
+  research: GeminiResearch | null,
+): Promise<GeminiResearchResult> {
+  if (typeof nameParam !== "string" || nameParam.trim() === "") {
+    return {
+      status: 400,
+      body: { error: 'Query parameter "name" must be a non-empty string.' },
+    };
+  }
+
+  if (!research) {
+    return {
+      status: 503,
+      body: {
+        ok: false,
+        error: "Gemini research is not configured on this server.",
+      },
+    };
+  }
+
+  try {
+    const summary = await research(nameParam.trim());
+    return { status: 200, body: { ok: true, msg: summary } };
+  } catch {
+    return {
+      status: 502,
+      body: { ok: false, error: "Gemini research request failed." },
+    };
+  }
+}
+
+const geminiResearch = createGeminiResearch();
+
+export function createApp(
+  cache: CelesTrakCache = new CelesTrakCache(),
+  research: GeminiResearch | null = geminiResearch,
+) {
   const app = express();
 
   const allowedOrigins = (process.env.CORS_ORIGIN ?? "")
@@ -48,41 +124,8 @@ export function createApp(cache: CelesTrakCache = new CelesTrakCache()) {
   });
 
   app.get("/api/gemini", async (req: Request, res: Response) => {
-    const nameParam = req.query.name;
-    if (typeof nameParam !== "string" || nameParam.trim() === "") {
-      res.status(400).json({
-        error: 'Query parameter "name" must be a non-empty string.',
-      });
-      return;
-    }
-
-    const name = nameParam.trim();
-    try {
-      const interaction = await ai.interactions.create({
-        model: "gemini-helium",
-        input: [
-          "You are a space research assistant for ORBITAL.",
-          "",
-          `Research ${name}.`,
-          "",
-          "Explain:",
-          "1. What is it?",
-          "2. Why was it launched?",
-          "3. What is its primary mission?",
-          "4. Which organizations operate it?",
-          "5. What makes it interesting?",
-          "",
-          "Use reliable information.",
-          "Avoid guessing.",
-          "Explain everything in simple English.",
-          "Include references to your sources.",
-        ].join("\n"),
-      });
-      console.log(interaction.output_text);
-      res.status(200).json({ ok: true, msg: interaction.output_text });
-    } catch {
-      res.status(503).json({ ok: false, redis: "unavailable" });
-    }
+    const result = await runGeminiResearch(req.query.name, research);
+    res.status(result.status).json(result.body);
   });
 
   app.get("/api/satellites", async (req: Request, res: Response) => {

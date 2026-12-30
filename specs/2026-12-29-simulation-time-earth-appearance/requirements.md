@@ -1,14 +1,15 @@
-# Phase 6: Simulation Time & Earth Appearance — Requirements
+# Phase 6: Simulation Time — Requirements
 
 **Date:** 2026-12-29  
 **Branch:** `feat/simulation-time-earth-appearance`  
 **Roadmap Phase:** Phase 6
+**Implementation status:** Done for simulation time; Earth appearance switching deferred.
 
 ---
 
 ## 1. Goal
 
-Let users inspect tracked satellite positions at past and future simulation times, control how quickly that time moves, and return to current time. Existing selection, telemetry, orbit, and camera-follow interactions remain usable while time changes.
+Let users inspect tracked satellite positions at past and future simulation times, control how quickly that time moves, and return to current time. Existing selection, telemetry, orbit, and camera-follow interactions remain usable while time changes. Earth appearance switching is deferred.
 
 ## 2. Alignment with Mission & Tech Stack
 
