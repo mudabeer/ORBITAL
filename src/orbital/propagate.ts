@@ -33,6 +33,18 @@ function toFiniteNumber(value: unknown): number | null {
   return null
 }
 
+const TIMEZONE_SUFFIX_RE = /(Z|[+-]\d{2}:\d{2})$/i
+
+/**
+ * Normalizes an ISO-like OMM EPOCH string to UTC by appending `Z`
+ * when no explicit timezone offset is present.
+ */
+function normalizeEpochToUtc(epoch: string): string {
+  const trimmed = epoch.trim()
+  if (!trimmed) return ''
+  return TIMEZONE_SUFFIX_RE.test(trimmed) ? trimmed : `${trimmed}Z`
+}
+
 /**
  * Parses a CelesTrak GP/OMM JSON record into a `ParsedSatellite`.
  * Returns `null` if required fields are missing, invalid, or SGP4 initialization fails.
@@ -46,6 +58,7 @@ export function parseOmmRecord(omm: OmmRecord): ParsedSatellite | null {
   const noradId = toFiniteNumber(omm.NORAD_CAT_ID)
   const inclinationDeg = toFiniteNumber(omm.INCLINATION)
   const meanMotion = toFiniteNumber(omm.MEAN_MOTION)
+  const normalizedEpoch = typeof omm.EPOCH === 'string' ? normalizeEpochToUtc(omm.EPOCH) : ''
 
   if (
     !name ||
@@ -53,8 +66,8 @@ export function parseOmmRecord(omm: OmmRecord): ParsedSatellite | null {
     inclinationDeg === null ||
     meanMotion === null ||
     meanMotion <= 0 ||
-    typeof omm.EPOCH !== 'string' ||
-    Number.isNaN(Date.parse(omm.EPOCH))
+    !normalizedEpoch ||
+    Number.isNaN(Date.parse(normalizedEpoch))
   ) {
     return null
   }
@@ -69,7 +82,7 @@ export function parseOmmRecord(omm: OmmRecord): ParsedSatellite | null {
       name,
       noradId,
       objectId: typeof omm.OBJECT_ID === 'string' ? omm.OBJECT_ID : '',
-      epoch: omm.EPOCH,
+      epoch: normalizedEpoch,
       inclinationDeg,
       meanMotionRevPerDay: meanMotion,
       orbitalPeriodMin: MINUTES_PER_DAY / meanMotion,

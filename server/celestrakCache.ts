@@ -93,8 +93,22 @@ export class UpstreamFetchError extends Error {
 export const DEFAULT_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 export const CACHE_RETENTION_SECONDS = 24 * 60 * 60; // 24 hours
 export const STARLINK_MAX_ITEMS = 150;
+export const CELESTRAK_FETCH_TIMEOUT_MS = 10_000;
 
 const CELESTRAK_BASE_URL = "https://celestrak.org/NORAD/elements/gp.php";
+
+function isValidOmmRecord(value: unknown): value is OmmJsonRecord {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  const hasNoradId =
+    (typeof record.NORAD_CAT_ID === "number" && Number.isFinite(record.NORAD_CAT_ID)) ||
+    (typeof record.NORAD_CAT_ID === "string" && record.NORAD_CAT_ID.trim() !== "");
+  const hasName =
+    typeof record.OBJECT_NAME === "string" && record.OBJECT_NAME.trim() !== "";
+  const hasEpoch =
+    typeof record.EPOCH === "string" && record.EPOCH.trim() !== "";
+  return hasNoradId && hasName && hasEpoch;
+}
 
 export const CURATED_GROUPS: Record<SatelliteGroupId, GroupConfig> = {
   stations: {
@@ -133,6 +147,7 @@ export class CelesTrakCache {
     SatelliteGroupId,
     Promise<GroupSatellitesResponse>
   >();
+  private readonly memoryFallback = new Map<SatelliteGroupId, CacheEntry>();
   private readonly ttlMs: number;
   private readonly fetchFn: FetchFn;
   private readonly nowFn: NowFn;
@@ -150,14 +165,23 @@ export class CelesTrakCache {
       throw new InvalidGroupError(group);
     }
 
-    const cacheKey = `orbital:satellites:${group}`;
+    // Request deduplication before hitting Redis
+    const existingPromise = this.inFlight.get(group);
+    if (existingPromise) {
+      return existingPromise;
+    }
 
-    let cached: CacheEntry | null = null;
+    const cacheKey = `orbital:satellites:${group}`;
+    let cached: CacheEntry | null;
 
     try {
       cached = await this.cacheStore.get<CacheEntry>(cacheKey);
+      if (cached) {
+        this.memoryFallback.set(group, cached);
+      }
     } catch (error) {
       console.error("Redis read failed:", error);
+      cached = this.memoryFallback.get(group) ?? null;
     }
 
     const now = this.nowFn();
@@ -172,11 +196,10 @@ export class CelesTrakCache {
       };
     }
 
-    // Request deduplication
-    const existingPromise = this.inFlight.get(group);
-
-    if (existingPromise) {
-      return existingPromise;
+    // Re-check inFlight after the async Redis read
+    const concurrentPromise = this.inFlight.get(group);
+    if (concurrentPromise) {
+      return concurrentPromise;
     }
 
     // Cache MISS or EXPIRED
@@ -241,13 +264,12 @@ export class CelesTrakCache {
     const config = CURATED_GROUPS[group];
 
     try {
-      
       const response = await this.fetchFn(config.url, {
         headers: {
           Accept: "application/json",
         },
+        signal: AbortSignal.timeout(CELESTRAK_FETCH_TIMEOUT_MS),
       });
-
 
       if (!response.ok) {
         throw new UpstreamFetchError(
@@ -256,16 +278,23 @@ export class CelesTrakCache {
       }
 
       const payload: unknown = await response.json();
-      if (!Array.isArray(payload)) {
+      if (!Array.isArray(payload) || payload.length === 0) {
         throw new UpstreamFetchError(
-          `CelesTrak returned non-array JSON for group "${group}"`,
+          `CelesTrak returned empty or non-array JSON for group "${group}"`,
+        );
+      }
+
+      const validRecords = payload.filter(isValidOmmRecord);
+      if (validRecords.length === 0) {
+        throw new UpstreamFetchError(
+          `CelesTrak returned malformed records for group "${group}"`,
         );
       }
 
       const satellites =
         config.maxItems !== undefined
-          ? (payload.slice(0, config.maxItems) as OmmJsonRecord[])
-          : (payload as OmmJsonRecord[]);
+          ? validRecords.slice(0, config.maxItems)
+          : validRecords;
 
       const now = this.nowFn();
       const fetchedAt = new Date(now).toISOString();
@@ -275,6 +304,8 @@ export class CelesTrakCache {
         fetchedAt,
         expiresAt: now + this.ttlMs,
       };
+
+      this.memoryFallback.set(group, cacheEntry);
 
       try {
         await this.cacheStore.set(
@@ -307,7 +338,7 @@ export class CelesTrakCache {
       if (error instanceof UpstreamFetchError) {
         throw error;
       }
-      console.log(error)
+      console.error(`Failed to fetch CelesTrak group "${group}":`, error);
       throw new UpstreamFetchError(
         `Failed to fetch CelesTrak group "${group}": ${
           error instanceof Error ? error.message : String(error)

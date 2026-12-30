@@ -40,12 +40,26 @@ describe('OMM parsing and SGP4 propagation', () => {
     ).toBeNull()
   })
 
+  it('normalizes EPOCH strings without a timezone suffix to UTC', () => {
+    const rawEpoch = '2026-12-13T00:00:00.000000'
+    const parsedWithoutZ = parseOmmRecord({
+      ...(issOmm as OmmRecord),
+      EPOCH: rawEpoch,
+    })
+    const parsedWithZ = parseOmmRecord({
+      ...(issOmm as OmmRecord),
+      EPOCH: `${rawEpoch}Z`,
+    })
+    expect(parsedWithoutZ?.epoch).toBe(`${rawEpoch}Z`)
+    expect(parsedWithZ?.epoch).toBe(`${rawEpoch}Z`)
+  })
+
   it('propagates the ISS at epoch, +45 min, and +90 min within realistic LEO bounds', () => {
     const iss = parseOmmRecord(issOmm as OmmRecord)
     expect(iss).not.toBeNull()
     if (!iss) return
 
-    const epochMs = Date.parse(`${iss.epoch}Z`)
+    const epochMs = Date.parse(iss.epoch)
     const offsetsMin = [0, 45, 90]
 
     for (const offsetMin of offsetsMin) {
@@ -83,7 +97,7 @@ describe('OMM parsing and SGP4 propagation', () => {
     expect(iss).not.toBeNull()
     if (!iss) return
 
-    const epochDate = new Date(Date.parse(`${iss.epoch}Z`))
+    const epochDate = new Date(Date.parse(iss.epoch))
     const points = sampleOrbitPath(iss, epochDate, {
       steps: 120,
       earthRadiusUnits: 1,

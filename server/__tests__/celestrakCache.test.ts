@@ -185,5 +185,49 @@ describe('CelesTrakCache', () => {
       UpstreamFetchError,
     )
   })
+
+  it('rejects empty arrays and malformed records without caching them', async () => {
+    const emptyFetch = vi.fn(async () => jsonResponse([]))
+    const emptyCache = createTestCache({ fetchFn: emptyFetch })
+    await expect(emptyCache.getGroup('stations')).rejects.toBeInstanceOf(
+      UpstreamFetchError,
+    )
+
+    const malformedFetch = vi.fn(async () => jsonResponse([{ bad: true }]))
+    const malformedCache = createTestCache({ fetchFn: malformedFetch })
+    await expect(malformedCache.getGroup('weather')).rejects.toBeInstanceOf(
+      UpstreamFetchError,
+    )
+  })
+
+  it('serves in-memory fallback when Redis throws after a successful fetch', async () => {
+    let now = Date.UTC(2026, 11, 13, 12, 0, 0)
+    let redisAvailable = true
+    const records = [makeOmmRecord(25544, 'ISS (ZARYA)')]
+    const fetchFn = vi.fn(async () => jsonResponse(records))
+
+    const cache = new CelesTrakCache({
+      fetchFn,
+      nowFn: () => now,
+      cacheStore: {
+        get: async () => {
+          if (!redisAvailable) throw new Error('Redis down')
+          return null
+        },
+        set: async () => {
+          if (!redisAvailable) throw new Error('Redis down')
+        },
+      },
+    })
+
+    await cache.getGroup('stations')
+    redisAvailable = false
+    now += 1000
+
+    const fallback = await cache.getGroup('stations')
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    expect(fallback.cacheStatus).toBe('cached')
+    expect(fallback.satellites).toEqual(records)
+  })
 })
 

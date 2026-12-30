@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard, Html, Text } from '@react-three/drei'
 import type * as THREE from 'three'
@@ -7,7 +7,7 @@ import { EARTH_RADIUS } from './constants'
 
 interface SelectedSatelliteMarkerProps {
   satellite: TrackedSatellite | null
-  simulationTime: Date
+  simulationTimeRef: React.RefObject<number>
   showTooltip?: boolean
 }
 
@@ -15,33 +15,46 @@ interface SelectedSatelliteMarkerProps {
  * Renders the currently selected satellite at its real-time SGP4-propagated
  * position with a distinct glowing beacon, pulsing halo, and label.
  */
-export function SelectedSatelliteMarker({ satellite, simulationTime, showTooltip = false }: SelectedSatelliteMarkerProps) {
+export function SelectedSatelliteMarker({ satellite, simulationTimeRef, showTooltip = false }: SelectedSatelliteMarkerProps) {
   const groupRef = useRef<THREE.Group>(null)
   const haloRef = useRef<THREE.Mesh>(null)
   const elapsedRef = useRef(0)
+  const lastPropagatedMsRef = useRef<number | null>(null)
+  const lastSatelliteRef = useRef<TrackedSatellite | null>(null)
   const [hovered, setHovered] = useState(false)
 
-  const initialPosition = useMemo<[number, number, number]>(() => {
-    if (!satellite) return [0, 0, 0]
-    return (
-      propagateSatellite(satellite, simulationTime, EARTH_RADIUS)?.position ?? [
-        0, 0, 0,
-      ]
-    )
-  }, [satellite, simulationTime])
-
-  useFrame((_, delta) => {
+  useLayoutEffect(() => {
     if (!satellite || !groupRef.current) return
-
-    elapsedRef.current += delta
-
-    const state = propagateSatellite(satellite, simulationTime, EARTH_RADIUS)
+    const simMs = simulationTimeRef.current
+    const state = propagateSatellite(satellite, new Date(simMs), EARTH_RADIUS)
     if (state) {
       groupRef.current.position.set(
         state.position[0],
         state.position[1],
         state.position[2],
       )
+    }
+    lastPropagatedMsRef.current = simMs
+    lastSatelliteRef.current = satellite
+  }, [satellite, simulationTimeRef])
+
+  useFrame((_, delta) => {
+    if (!satellite || !groupRef.current) return
+
+    elapsedRef.current += delta
+
+    const simMs = simulationTimeRef.current
+    if (lastPropagatedMsRef.current !== simMs || lastSatelliteRef.current !== satellite) {
+      lastPropagatedMsRef.current = simMs
+      lastSatelliteRef.current = satellite
+      const state = propagateSatellite(satellite, new Date(simMs), EARTH_RADIUS)
+      if (state) {
+        groupRef.current.position.set(
+          state.position[0],
+          state.position[1],
+          state.position[2],
+        )
+      }
     }
 
     if (haloRef.current) {
@@ -56,7 +69,17 @@ export function SelectedSatelliteMarker({ satellite, simulationTime, showTooltip
   if (!satellite) return null
 
   return (
-    <group ref={groupRef} position={initialPosition} onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)}>
+    <group
+      ref={groupRef}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setHovered(true)
+      }}
+      onPointerOut={(e) => {
+        e.stopPropagation()
+        setHovered(false)
+      }}
+    >
       {/* Core beacon */}
       <mesh>
         <sphereGeometry args={[0.015, 16, 16]} />

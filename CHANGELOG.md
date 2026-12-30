@@ -8,32 +8,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Phase 5 Satellite Explorer with multi-category search/filtering, local favorites, selected-orbit visibility, accessible marker tooltips, and a bundled Natural Earth 1:10m boundary overlay.
-- Phase 2 feature specification (`specs/2026-12-13-orbital-math-iss-marker/`) for pure SGP4 orbital math module (`src/orbital/`) and real-time ISS 3D marker.
-- Phase 4 feature specification (`specs/2026-12-13-celestrak-multi-satellite/`) for CelesTrak Express proxy/cache and multi-satellite tracking.
-- Express proxy and 2-hour TTL cache (`server/index.ts`, `server/celestrakCache.ts`) with single-flight deduplication, stale-on-error fallback, 75-satellite `starlink` cap, `GET /api/health`, `GET /api/satellites`, and Vitest unit tests (`server/__tests__/celestrakCache.test.ts`).
-- Redis cache integration (`server/redis.ts`, `server/redisCache.ts`) with 24-hour key retention while preserving the 2-hour freshness TTL, plus Redis-backed `/api/health` status and a Starlink cap increased to 150 (`server/celestrakCache.ts`). Configure Redis with `REDIS_URL`.
-- Client satellite data service (`src/services/satelliteService.ts`, `src/services/__tests__/satelliteService.test.ts`) with `noradId` deduplication and automatic offline fallback to bundled `src/data/iss-omm.json`.
-- `TrackedSatellite` and `SatelliteGroupId` types in `src/orbital/types.ts`.
-- Instanced 3D multi-satellite renderer (`src/scene/SatelliteSwarm.tsx`) with `THREE.InstancedMesh`, group colors, click-to-select, and hover cursor handling.
-- Generalized selected satellite marker (`src/scene/SelectedSatelliteMarker.tsx`) and data freshness pill (`src/components/DataStatusBadge.tsx`).
-- Top navigation bar (`src/components/Navbar.tsx`) and brand assets (`public/brand/`, `public/favicon.svg`).
-- `satellite.js` and `vitest` dependencies with `test` / `test:watch` scripts in `package.json`.
-- Pure TypeScript orbital math module (`src/orbital/`) with OMM parsing, SGP4 propagation, ECI orbital speed calculation, and ECF/geodetic-to-scene coordinate transforms.
-- Bundled real CelesTrak ISS OMM fallback dataset (`src/data/iss-omm.json`).
-- Vitest unit tests (`src/orbital/__tests__/`) covering coordinate transforms, OMM validation, and SGP4 propagation bounds.
-- Real-time 3D ISS beacon with pulsing halo and WebGL `<Billboard>` + `<Text>` `ISS` label (`src/scene/IssMarker.tsx`), mounted in `src/scene/SpaceScene.tsx`.
-- Configured ES worker format in `vite.config.ts` for `satellite.js` v7 bundling.
-- Cinematic opening animation (`src/components/OrbitalIntro.tsx`, `src/components/OrbitalIntro.css`) using the approved Orbital Ring mark (`public/brand/orbital-mark-dark.svg`), orbital-path light pulse, cyan/blue light sweep, `ORBITAL` wordmark & tagline, `SKIP INTRO` / `Escape` support, `prefers-reduced-motion` support, and mobile-responsive `#03060d` styling.
+- Security hardening and validation across `server/index.ts`, `server/celestrakCache.ts`, and `server/redis.ts`: per-IP rate limiting on `/api/*` and `/api/gemini`, request timeouts for CelesTrak (`10s`) and Gemini (`15s`), Redis-backed Gemini response caching, strict `name` and `group` query validation with prompt isolation (`system_instruction`), security headers, `Vary: Origin` with `403` rejection for disallowed origins, graceful `SIGTERM`/`SIGINT` shutdown, `PORT` validation, in-memory CelesTrak cache fallback, and upstream JSON shape validation.
+- Split server TypeScript checking into `tsconfig.server.json` and configured Node globals for `server/**/*.ts` in `eslint.config.js`.
+- Security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`) in `vercel.json`, and `GEMINI_API_KEY` plus `npm ci` build command in `render.yaml`.
+- Optional satellite research endpoint (`GET /api/gemini`) powered by `@google/genai` when `GEMINI_API_KEY` is configured.
+- Deployment configuration files (`render.yaml`, `vercel.json`) with `CORS_ORIGIN` support.
 
 ### Changed
-- Completed Phase 5 geographic context and responsive interaction polish. CelesTrak cache behavior now accepts an injected store so its tests run deterministically without Redis; production continues using Redis by default.
-- Coordinated intro fade-out with 3D Earth texture/frame readiness via `onReady` / `SceneReadyNotifier` in `src/scene/SpaceScene.tsx` and integrated `OrbitalIntro` into `src/App.tsx` with a per-load replay guard.
-- Generalized `src/scene/SpaceScene.tsx`, `src/components/TelemetryHud.tsx`, and `src/App.tsx` for multi-satellite selection, live CelesTrak loading, and data freshness status display.
-- Updated `package.json`, `tsconfig.json`, and `vite.config.ts` with `express`, `concurrently`, `/api` dev proxy, and `server` scripts.
+- Smooth ref-driven 3D simulation clock updates (`SimulationClockDriver` in `src/scene/SpaceScene.tsx`) with timestamp-guarded propagation across `Earth.tsx`, `SatelliteSwarm.tsx`, `SelectedSatelliteMarker.tsx`, `OrbitPath.tsx`, and `CameraFollowController`.
+- `OrbitPath.tsx` now throttles recomputation to 5-second simulation-time intervals and renders directional cones with a single `InstancedMesh`.
+- `SatelliteSwarm.tsx` now preserves its `InstancedMesh` across selection changes and captures hovered/focused tooltip positions inside the single propagation loop.
+- `SatelliteExplorer.tsx` now uses semantic `<ul>`/`<li>` markup and coordinates mobile open state with `SimulationControls.tsx` and `TelemetryHud.tsx`.
+- `SimulationControls.tsx` now supports `ArrowUp`/`ArrowDown`/`Escape` navigation, outside click dismissal, and explicit `type="button"` attributes.
+- `Navbar.tsx` now resets view state via SPA callback instead of full-page reload and removes the unused `onThemeToggle` prop.
+
+### Fixed
+- Inverted atmosphere day/night lighting and hard outer silhouette edge in `src/scene/Earth.tsx`.
+- Normal-map tangent frame `NaN` hazard in `src/scene/Earth.tsx` by differentiating `vWorldPos` and clamping `inversesqrt`.
+- UTC normalization for OMM `EPOCH` strings lacking a timezone suffix in `src/orbital/propagate.ts`.
+- `connectRedis()` race condition during concurrent/reconnecting calls in `server/redis.ts`, and `inFlight` deduplication ordering in `server/celestrakCache.ts`.
+- Prevented saved favorites from being wiped on API fallback and moved `localStorage` writes out of state updaters in `src/App.tsx`.
+- Re-enabled mobile pinch-to-zoom by updating `index.html` viewport meta and scoping `touch-action: none` to the 3D canvas.
+- Preserved rewind direction across pause/play and exited `LIVE` mode when selecting non-1× rates in `src/orbital/simulationClock.ts`.
+- Rethrew `AbortError` and validated `groupEntry.group` in `src/services/satelliteService.ts`.
+- Guarded `formatUtcTime` and `formatEpoch` against invalid timestamps in `src/components/TelemetryHud.tsx`.
+- Fixed `OrbitalIntro.tsx` to react to mid-intro `prefers-reduced-motion` changes and removed unnecessary `aria-live="polite"`.
+- Removed duplicate `EARTH_RADIUS_KM` constant in `src/scene/constants.ts`.
 
 ### Removed
-- Replaced `src/scene/IssMarker.tsx` with generalized `src/scene/SelectedSatelliteMarker.tsx`.
+- Unused `ORBITAL-Intro-Animation/`, `server/redisCacheTest.ts`, `server/AI/`, `src/components/ViewportHeader.tsx`, unused `deleteCache` export in `server/redisCache.ts`, unused CSS rules in `src/components/OrbitalIntro.css`, and duplicate `dotenv` import in `server/redis.ts`.
+
+## [0.6.0] - 2026-12-29
+
+### Added
+- **Phase 6 — Simulation Time:**
+  - Central simulation clock (`src/orbital/simulationClock.ts`) with live sync, play, pause, rewind, fast-forward, and selectable `1×`, `10×`, `60×`, `100×`, and `1000×` rates.
+  - `SimulationControls` HUD (`src/components/SimulationControls.tsx`) synchronized with satellite propagation, orbit sampling, telemetry, and the Earth day/night terminator.
+
+## [0.5.0] - 2026-12-26
+
+### Added
+- **Phase 5 — Satellite Explorer, Geographic Context & Polish:**
+  - Satellite Explorer (`src/components/SatelliteExplorer.tsx`) with search, category filters, local favorites, orbit visibility toggle, and accessible marker tooltips.
+  - Bundled Natural Earth 1:10m boundary overlay (`src/scene/boundaryGeometry.ts`, `src/scene/data/natural-earth-10m-boundaries.json`).
+  - Cinematic opening animation (`src/components/OrbitalIntro.tsx`, `src/components/OrbitalIntro.css`) with skip/`Escape` and `prefers-reduced-motion` support.
+
+## [0.4.0] - 2026-12-26
+
+### Added
+- **Phase 4 — CelesTrak Proxy/Cache & Multi-Satellite Tracking:**
+  - Feature specification (`specs/2026-12-13-celestrak-multi-satellite/`).
+  - Express proxy and Redis-backed 2-hour TTL / 24-hour retention cache (`server/index.ts`, `server/celestrakCache.ts`, `server/redis.ts`, `server/redisCache.ts`) with single-flight deduplication, stale-on-error fallback, 150-satellite `starlink` cap, `GET /api/health`, `GET /api/satellites`, and Vitest unit tests (`server/__tests__/celestrakCache.test.ts`).
+  - Client satellite data service (`src/services/satelliteService.ts`), instanced renderer (`src/scene/SatelliteSwarm.tsx`), generalized `SelectedSatelliteMarker.tsx`, `DataStatusBadge.tsx`, and `Navbar.tsx`.
+
+## [0.3.0] - 2026-12-17
+
+### Added
+- **Phase 3 — Orbit Path, Camera Follow & Telemetry HUD:**
+  - Orbit trajectory arc rendering (`src/scene/OrbitPath.tsx`), camera follow controller, and `TelemetryHud.tsx`.
+
+## [0.2.0] - 2026-12-13
+
+### Added
+- **Phase 2 — Pure Orbital Math Module & ISS Marker:**
+  - Feature specification (`specs/2026-12-13-orbital-math-iss-marker/`).
+  - Pure TypeScript orbital math module (`src/orbital/`) using `satellite.js`, bundled ISS OMM fallback (`src/data/iss-omm.json`), and Vitest unit tests (`src/orbital/__tests__/`).
+  - Initial 3D ISS marker (`src/scene/IssMarker.tsx`, later generalized to `src/scene/SelectedSatelliteMarker.tsx`).
 
 ## [0.1.0] - 2026-12-13
 

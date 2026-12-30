@@ -9,6 +9,5 @@ body,
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: none;
   background-color: #03060d;
 }

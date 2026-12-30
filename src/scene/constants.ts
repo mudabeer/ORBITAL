@@ -1,6 +1,7 @@
+export { EARTH_RADIUS_KM } from '../orbital/constants'
+
 /** Normalized Earth radius in Three.js scene units (1 unit = 6,371 km). */
 export const EARTH_RADIUS = 1
-export const EARTH_RADIUS_KM = 6371
 export const ATMOSPHERE_RADIUS = 1.028
 
 export const CAMERA_DEFAULT_POSITION: [number, number, number] = [0, 1.05, 3.85]

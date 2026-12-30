@@ -13,7 +13,7 @@ import OrbitalIntro from './components/OrbitalIntro'
 import { SatelliteExplorer } from './components/SatelliteExplorer'
 import { readFavoriteIds, writeFavoriteIds } from './components/explorerState'
 import { SimulationControls } from './components/SimulationControls'
-import { advanceClock, createLiveClock, pauseClock, playClock, setClockDirection, setClockRate, syncClock, type SimulationClockState } from './orbital/simulationClock'
+import { createLiveClock, pauseClock, playClock, setClockDirection, setClockRate, syncClock, type SimulationClockState } from './orbital/simulationClock'
 import {
   type SatelliteDataset,
   fetchSatellites,
@@ -35,16 +35,38 @@ export function App() {
   )
   const [isLoadingSatellites, setIsLoadingSatellites] = useState(true)
   const [selectedNoradId, setSelectedNoradId] = useState<number | null>(() =>
-    pickDefaultNoradId(getFallbackSatelliteDataset().satellites),
+    pickDefaultNoradId(dataset.satellites),
   )
   const hasUserInteractedRef = useRef(false)
   const [isFollowing, setIsFollowing] = useState(false)
   const [clock, setClock] = useState<SimulationClockState>(() => createLiveClock())
+  const clockRef = useRef<SimulationClockState>(clock)
+  const simulationTimeRef = useRef<number>(clock.timestampMs)
   const [showIntro, setShowIntro] = useState(() => !hasPlayedIntro)
   const [isSceneReady, setIsSceneReady] = useState(false)
   const [favorites, setFavorites] = useState<number[]>(() => readFavoriteIds())
   const [hiddenOrbitIds, setHiddenOrbitIds] = useState<number[]>([])
   const [focusedMarkerNoradId, setFocusedMarkerNoradId] = useState<number | null>(null)
+  const [explorerOpen, setExplorerOpen] = useState(false)
+  const [mobileSimOpen, setMobileSimOpen] = useState(false)
+
+  useEffect(() => {
+    writeFavoriteIds(favorites)
+  }, [favorites])
+
+  useEffect(() => {
+    clockRef.current = clock
+  }, [clock])
+
+  const updateClock = useCallback((updater: (current: SimulationClockState) => SimulationClockState) => {
+    setClock((current) => {
+      const base = { ...current, timestampMs: simulationTimeRef.current }
+      const next = updater(base)
+      clockRef.current = next
+      simulationTimeRef.current = next.timestampMs
+      return next
+    })
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -54,12 +76,10 @@ export function App() {
         if (controller.signal.aborted) return
         setDataset(nextDataset)
         setIsLoadingSatellites(false)
-        const available = new Set(nextDataset.satellites.map((satellite) => satellite.noradId))
-        setFavorites((current) => {
-          const next = current.filter((id) => available.has(id))
-          writeFavoriteIds(next)
-          return next
-        })
+        if (nextDataset.status === 'live' || nextDataset.status === 'cached') {
+          const available = new Set(nextDataset.satellites.map((satellite) => satellite.noradId))
+          setFavorites((current) => current.filter((id) => available.has(id)))
+        }
 
         if (!hasUserInteractedRef.current) {
           setSelectedNoradId(pickDefaultNoradId(nextDataset.satellites))
@@ -86,25 +106,29 @@ export function App() {
   )
 
   useEffect(() => {
+    // Do not spin requestAnimationFrame when paused and not in live mode
+    if (!clock.live && clock.direction === 0) return
+
     let frame = 0
-    let previous = performance.now()
-    let lastCommit = previous
-    let accumulatedElapsed = 0
+    let lastCommit = performance.now()
     const tick = (time: number) => {
-      const elapsed = time - previous
-      previous = time
-      if (Number.isFinite(elapsed) && elapsed > 0) accumulatedElapsed += elapsed
       if (time - lastCommit >= 80) {
-        const elapsedToApply = accumulatedElapsed
-        accumulatedElapsed = 0
-        setClock(current => current.live ? { ...current, timestampMs: Date.now() } : advanceClock(current, elapsedToApply))
         lastCommit = time
+        setClock((current) => {
+          const nextTimestampMs = current.live ? Date.now() : simulationTimeRef.current
+          if (current.live) {
+            simulationTimeRef.current = nextTimestampMs
+          }
+          if (nextTimestampMs === current.timestampMs) return current
+          return { ...current, timestampMs: nextTimestampMs }
+        })
       }
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [clock.live, clock.direction])
+
   const now = useMemo(() => new Date(clock.timestampMs), [clock.timestampMs])
 
   const telemetry = useMemo<SatelliteState | null>(() => {
@@ -118,11 +142,9 @@ export function App() {
   }, [])
 
   const handleToggleFavorite = useCallback((noradId: number) => {
-    setFavorites((current) => {
-      const next = current.includes(noradId) ? current.filter((id) => id !== noradId) : [...current, noradId]
-      writeFavoriteIds(next)
-      return next
-    })
+    setFavorites((current) =>
+      current.includes(noradId) ? current.filter((id) => id !== noradId) : [...current, noradId],
+    )
   }, [])
 
   const handleToggleOrbit = useCallback(() => {
@@ -134,6 +156,24 @@ export function App() {
     hasUserInteractedRef.current = true
     setSelectedNoradId(null)
     setIsFollowing(false)
+  }, [])
+
+  const handleBrandClick = useCallback(() => {
+    hasUserInteractedRef.current = false
+    setSelectedNoradId(pickDefaultNoradId(dataset.satellites))
+    setIsFollowing(false)
+    setExplorerOpen(false)
+    setMobileSimOpen(false)
+  }, [dataset.satellites])
+
+  const handleExplorerOpenChange = useCallback((nextOpen: boolean) => {
+    setExplorerOpen(nextOpen)
+    if (nextOpen) setMobileSimOpen(false)
+  }, [])
+
+  const handleMobileSimOpenChange = useCallback((nextOpen: boolean) => {
+    setMobileSimOpen(nextOpen)
+    if (nextOpen) setExplorerOpen(false)
   }, [])
 
   const handleToggleFollow = useCallback(() => {
@@ -153,10 +193,12 @@ export function App() {
     setShowIntro(false)
   }, [])
 
+  const telemetryOpen = selectedSatellite !== null && telemetry !== null
+
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#03060d] select-none">
       <Navbar
-        onThemeToggle={() => console.log('Theme toggled')}
+        onBrandClick={handleBrandClick}
         rightSlot={
           <DataStatusBadge
             satelliteCount={dataset.satellites.length}
@@ -170,7 +212,8 @@ export function App() {
       <SpaceScene
         satellites={dataset.satellites}
         selectedSatellite={selectedSatellite}
-        simulationTime={now}
+        clockRef={clockRef}
+        simulationTimeRef={simulationTimeRef}
         focusedMarkerNoradId={focusedMarkerNoradId}
         selectedOrbitVisible={selectedSatellite ? !hiddenOrbitIds.includes(selectedSatellite.noradId) : false}
         isFollowing={isFollowing}
@@ -178,13 +221,25 @@ export function App() {
         onStopFollow={handleStopFollow}
         onReady={handleSceneReady}
       />
-      <SimulationControls clock={clock} onPlay={() => setClock(playClock)} onPause={() => setClock(pauseClock)} onDirection={(direction) => setClock(current => setClockDirection(current, direction))} onRate={(rate) => setClock(current => setClockRate(current, rate))} onLive={() => setClock(syncClock)} />
+      <SimulationControls
+        clock={clock}
+        mobileOpen={mobileSimOpen}
+        onMobileOpenChange={handleMobileSimOpenChange}
+        onPlay={() => updateClock(playClock)}
+        onPause={() => updateClock(pauseClock)}
+        onDirection={(direction) => updateClock((current) => setClockDirection(current, direction))}
+        onRate={(rate) => updateClock((current) => setClockRate(current, rate))}
+        onLive={() => updateClock(syncClock)}
+      />
       <SatelliteExplorer
         satellites={dataset.satellites}
         selectedNoradId={selectedNoradId}
         favorites={favorites}
         isLoading={isLoadingSatellites}
         orbitVisible={selectedSatellite ? !hiddenOrbitIds.includes(selectedSatellite.noradId) : false}
+        telemetryOpen={telemetryOpen}
+        open={explorerOpen}
+        onOpenChange={handleExplorerOpenChange}
         onSelect={handleSelectSatellite}
         onToggleFavorite={handleToggleFavorite}
         onToggleOrbit={handleToggleOrbit}

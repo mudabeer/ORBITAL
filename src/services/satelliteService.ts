@@ -88,7 +88,12 @@ export async function fetchSatellites(
     const byNoradId = new Map<number, TrackedSatellite>()
 
     for (const groupEntry of payload.groups) {
-      if (!groupEntry || !Array.isArray(groupEntry.satellites)) {
+      if (
+        !groupEntry ||
+        !Array.isArray(groupEntry.satellites) ||
+        typeof groupEntry.group !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(SATELLITE_GROUP_LABELS, groupEntry.group)
+      ) {
         continue
       }
 
@@ -138,6 +143,9 @@ export async function fetchSatellites(
       status,
     }
   } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
     const message = error instanceof Error ? error.message : String(error)
     return getFallbackSatelliteDataset(message)
   }

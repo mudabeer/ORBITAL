@@ -1,6 +1,6 @@
 # ORBITAL — MVP Improvement Plan
 
-**Status:** Draft  
+**Status:** Done  
 **Date:** 2026-12-30  
 **Source:** [mvp-improvement.md](file:///home/mohammad-mudabeer/cs/projects/ORBITAL/improvement/mvp-improvement.md)
 

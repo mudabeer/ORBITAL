@@ -50,5 +50,10 @@ describe('orbital coordinate transforms', () => {
       [0, 1, 0],
     )
   })
+
+  it('matches geodetic and negative lat/lon consistency', () => {
+    const southWest = geodeticToScene(-90, -90, 0)
+    expectVec3Close(southWest, [0, -1, 0])
+  })
 })
 

@@ -4,6 +4,7 @@ import { OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { type TrackedSatellite, propagateSatellite } from '../orbital'
+import { advanceClock, type SimulationClockState } from '../orbital/simulationClock'
 import { Earth } from './Earth'
 import { OrbitPath } from './OrbitPath'
 import { SatelliteSwarm } from './SatelliteSwarm'
@@ -17,7 +18,8 @@ import {
 } from './constants'
 
 interface SpaceSceneProps {
-  simulationTime: Date
+  clockRef: React.RefObject<SimulationClockState>
+  simulationTimeRef: React.RefObject<number>
   satellites: TrackedSatellite[]
   selectedSatellite: TrackedSatellite | null
   focusedMarkerNoradId: number | null
@@ -26,6 +28,29 @@ interface SpaceSceneProps {
   onSelectSatellite: (satellite: TrackedSatellite) => void
   onStopFollow: () => void
   onReady?: () => void
+}
+
+/** Advances the mutable simulation timestamp ref smoothly inside R3F's frame loop. */
+function SimulationClockDriver({
+  clockRef,
+  simulationTimeRef,
+}: {
+  clockRef: React.RefObject<SimulationClockState>
+  simulationTimeRef: React.RefObject<number>
+}) {
+  useFrame((_, delta) => {
+    const current = clockRef.current
+    if (current.live) {
+      simulationTimeRef.current = Date.now()
+    } else if (current.direction !== 0) {
+      const next = advanceClock(
+        { ...current, timestampMs: simulationTimeRef.current },
+        delta * 1000,
+      )
+      simulationTimeRef.current = next.timestampMs
+    }
+  })
+  return null
 }
 
 /** Fires once after Earth's textures resolve from Suspense and a frame is queued. */
@@ -68,7 +93,7 @@ function ResponsiveCamera() {
 
 interface CameraFollowControllerProps {
   satellite: TrackedSatellite | null
-  simulationTime: Date
+  simulationTimeRef: React.RefObject<number>
   isFollowing: boolean
   controlsRef: React.RefObject<OrbitControlsImpl | null>
 }
@@ -80,27 +105,47 @@ const _camDir = new THREE.Vector3()
 /** Smoothly aligns the camera over the followed satellite while preserving zoom. */
 function CameraFollowController({
   satellite,
-  simulationTime,
+  simulationTimeRef,
   isFollowing,
   controlsRef,
 }: CameraFollowControllerProps) {
   const focusDistanceRef = useRef<number | null>(null)
+  const lastPropagatedMsRef = useRef<number | null>(null)
+  const lastSatelliteRef = useRef<TrackedSatellite | null>(null)
+  const lastSatDirRef = useRef<THREE.Vector3>(new THREE.Vector3())
+  const hasValidTargetRef = useRef(false)
 
   useEffect(() => {
     if (!isFollowing) {
       focusDistanceRef.current = null
+      hasValidTargetRef.current = false
     }
   }, [isFollowing])
 
   useFrame(({ camera }, delta) => {
     if (!isFollowing || !satellite) return
 
-    const state = propagateSatellite(satellite, simulationTime, EARTH_RADIUS)
-    if (!state) return
+    const simMs = simulationTimeRef.current
+    if (lastPropagatedMsRef.current !== simMs || lastSatelliteRef.current !== satellite) {
+      lastPropagatedMsRef.current = simMs
+      lastSatelliteRef.current = satellite
 
-    _satPos.set(state.position[0], state.position[1], state.position[2])
-    if (_satPos.lengthSq() < 1e-8) return
-    _satDir.copy(_satPos).normalize()
+      const state = propagateSatellite(satellite, new Date(simMs), EARTH_RADIUS)
+      if (!state) {
+        hasValidTargetRef.current = false
+        return
+      }
+      _satPos.set(state.position[0], state.position[1], state.position[2])
+      if (_satPos.lengthSq() < 1e-8) {
+        hasValidTargetRef.current = false
+        return
+      }
+      lastSatDirRef.current.copy(_satPos).normalize()
+      hasValidTargetRef.current = true
+    }
+
+    if (!hasValidTargetRef.current) return
+    _satDir.copy(lastSatDirRef.current)
 
     const currentDist = THREE.MathUtils.clamp(
       camera.position.length(),
@@ -110,16 +155,13 @@ function CameraFollowController({
 
     if (focusDistanceRef.current === null) {
       focusDistanceRef.current = currentDist > 3.1 ? 2.45 : currentDist
-    } else {
-      // Allow user wheel zoom to update the active follow distance
-      const controls = controlsRef.current
-      if (controls && Math.abs(currentDist - focusDistanceRef.current) > 0.01) {
-        focusDistanceRef.current = THREE.MathUtils.lerp(
-          focusDistanceRef.current,
-          currentDist,
-          1 - Math.exp(-8 * Math.min(delta, 0.1)),
-        )
-      }
+    } else if (Math.abs(currentDist - focusDistanceRef.current) > 0.01) {
+      // Allow user wheel/pinch zoom to update the active follow distance
+      focusDistanceRef.current = THREE.MathUtils.lerp(
+        focusDistanceRef.current,
+        currentDist,
+        1 - Math.exp(-8 * Math.min(delta, 0.1)),
+      )
     }
 
     _camDir.copy(camera.position).normalize()
@@ -139,14 +181,18 @@ function CameraFollowController({
     )
 
     camera.position.copy(_camDir.multiplyScalar(targetDist))
-    controlsRef.current?.update()
+    camera.lookAt(0, 0, 0)
+    if (controlsRef.current) {
+      controlsRef.current.target.set(0, 0, 0)
+    }
   })
 
   return null
 }
 
 export function SpaceScene({
-  simulationTime,
+  clockRef,
+  simulationTimeRef,
   satellites,
   selectedSatellite,
   focusedMarkerNoradId,
@@ -158,6 +204,14 @@ export function SpaceScene({
 }: SpaceSceneProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const dragStartRef = useRef<{ x: number; y: number } | null>(null)
+  const activePointersRef = useRef<Set<number>>(new Set())
+
+  const clearPointer = (pointerId: number) => {
+    activePointersRef.current.delete(pointerId)
+    if (activePointersRef.current.size === 0) {
+      dragStartRef.current = null
+    }
+  }
 
   return (
     <Canvas
@@ -171,10 +225,16 @@ export function SpaceScene({
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       className="h-full w-full touch-none"
       onPointerDown={(e) => {
-        dragStartRef.current = { x: e.clientX, y: e.clientY }
+        activePointersRef.current.add(e.pointerId)
+        if (activePointersRef.current.size === 1) {
+          dragStartRef.current = { x: e.clientX, y: e.clientY }
+        } else {
+          // Multi-touch pinch zoom should not cancel camera follow
+          dragStartRef.current = null
+        }
       }}
       onPointerMove={(e) => {
-        if (!isFollowing || !dragStartRef.current) return
+        if (!isFollowing || activePointersRef.current.size !== 1 || !dragStartRef.current) return
         const dx = e.clientX - dragStartRef.current.x
         const dy = e.clientY - dragStartRef.current.y
         if (dx * dx + dy * dy > 16) {
@@ -182,15 +242,16 @@ export function SpaceScene({
           onStopFollow()
         }
       }}
-      onPointerUp={() => {
-        dragStartRef.current = null
-      }}
+      onPointerUp={(e) => clearPointer(e.pointerId)}
+      onPointerCancel={(e) => clearPointer(e.pointerId)}
+      onPointerLeave={(e) => clearPointer(e.pointerId)}
     >
       <color attach="background" args={['#03060d']} />
+      <SimulationClockDriver clockRef={clockRef} simulationTimeRef={simulationTimeRef} />
       <ResponsiveCamera />
       <CameraFollowController
         satellite={selectedSatellite}
-        simulationTime={simulationTime}
+        simulationTimeRef={simulationTimeRef}
         isFollowing={isFollowing}
         controlsRef={controlsRef}
       />
@@ -206,23 +267,27 @@ export function SpaceScene({
       />
 
       <Suspense fallback={null}>
-        <Earth simulationTime={simulationTime} />
+        <Earth simulationTimeRef={simulationTimeRef} />
         <SceneReadyNotifier onReady={onReady} />
       </Suspense>
 
       <OrbitPath
         satellite={selectedSatellite}
-        simulationTime={simulationTime}
+        simulationTimeRef={simulationTimeRef}
         isSelected={selectedSatellite !== null && selectedOrbitVisible}
       />
       <SatelliteSwarm
         satellites={satellites}
-        simulationTime={simulationTime}
+        simulationTimeRef={simulationTimeRef}
         selectedNoradId={selectedSatellite?.noradId ?? null}
         focusedNoradId={focusedMarkerNoradId}
         onSelect={onSelectSatellite}
       />
-      <SelectedSatelliteMarker satellite={selectedSatellite} simulationTime={simulationTime} showTooltip={focusedMarkerNoradId === selectedSatellite?.noradId} />
+      <SelectedSatelliteMarker
+        satellite={selectedSatellite}
+        simulationTimeRef={simulationTimeRef}
+        showTooltip={focusedMarkerNoradId === selectedSatellite?.noradId}
+      />
 
       <OrbitControls
         ref={controlsRef}

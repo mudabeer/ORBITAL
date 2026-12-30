@@ -1,17 +1,21 @@
 import type { ReactNode } from 'react'
 
 interface NavbarProps {
-  onThemeToggle?: () => void
+  onBrandClick?: () => void
   rightSlot?: ReactNode
 }
 
-export function Navbar({ rightSlot }: NavbarProps) {
+export function Navbar({ onBrandClick, rightSlot }: NavbarProps) {
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-10 w-full px-4 pt-3.5 md:px-10">
       <nav className="pointer-events-auto flex h-14 items-center justify-between rounded-xl border border-white/15 bg-[#05090d]/90 px-5 backdrop-blur-md md:px-7">
         {/* Brand */}
-        <a href="/" className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBrandClick}
+          className="flex cursor-pointer items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-sky-300"
+        >
           <svg
             viewBox="0 0 80 80"
             className="h-9 w-9 shrink-0"
@@ -47,7 +51,7 @@ export function Navbar({ rightSlot }: NavbarProps) {
           <span className="text-lg font-medium tracking-[0.22em] text-white md:text-xl">
             ORBITAL
           </span>
-        </a>
+        </button>
 
         {rightSlot ? (
           <div className="flex items-center">{rightSlot}</div>

@@ -49,6 +49,9 @@ export function OrbitalIntro({
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     const handleMotionChange = (e: MediaQueryListEvent) => {
       setReducedMotion(e.matches)
+      if (e.matches) {
+        setTimelineDone(true)
+      }
     }
 
     const timelineDuration = mediaQuery.matches
@@ -117,7 +120,6 @@ export function OrbitalIntro({
     <section
       className={rootClassName}
       aria-label="ORBITAL introduction"
-      aria-live="polite"
     >
       <div className="intro-atmosphere" aria-hidden="true" />
       <div className="intro-stars" aria-hidden="true" />

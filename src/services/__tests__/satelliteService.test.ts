@@ -158,5 +158,43 @@ describe('satelliteService', () => {
     expect(fallback.satellites).toHaveLength(1)
     expect(fallback.satellites[0].noradId).toBe(25544)
   })
+
+  it('rethrows AbortError instead of swallowing it as fallback', async () => {
+    const fetchFn = vi.fn(async () => {
+      throw new DOMException('Aborted', 'AbortError')
+    })
+
+    await expect(fetchSatellites({ fetchFn })).rejects.toThrow('Aborted')
+  })
+
+  it('skips unknown group entries and flags group-level stale data', async () => {
+    const payload = {
+      fetchedAt: '2026-12-13T12:00:00.000Z',
+      cacheStatus: 'cached',
+      stale: false,
+      groups: [
+        {
+          group: 'unknown-group',
+          fetchedAt: '2026-12-13T12:00:00.000Z',
+          cacheStatus: 'cached',
+          stale: false,
+          satellites: [issOmm as OmmRecord],
+        },
+        {
+          group: 'stations',
+          fetchedAt: '2026-12-13T12:00:00.000Z',
+          cacheStatus: 'cached',
+          stale: true,
+          satellites: [issOmm as OmmRecord],
+        },
+      ],
+    }
+
+    const result = await fetchSatellites({
+      fetchFn: vi.fn(async () => jsonResponse(payload)),
+    })
+    expect(result.status).toBe('stale')
+    expect(result.satellites).toHaveLength(1)
+  })
 })
 

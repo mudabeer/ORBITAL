@@ -164,19 +164,6 @@
   will-change: opacity, transform;
 }
 
-.intro-tagline {
-  margin: 0;
-  color: #94a3b8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: clamp(9px, 2.1vw, 11px);
-  letter-spacing: 0.22em;
-  text-align: center;
-  max-width: 90vw;
-  opacity: 0;
-  animation: orbital-tagline-reveal 0.9s ease-out 2.55s forwards;
-  will-change: opacity, transform;
-}
-
 .intro-skip {
   position: absolute;
   z-index: 2;
@@ -213,26 +200,6 @@
 .intro-skip span {
   margin-left: 8px;
   color: #f2c94c;
-}
-
-.intro-bottom {
-  position: absolute;
-  right: max(20px, calc(20px + env(safe-area-inset-right)));
-  bottom: max(20px, calc(18px + env(safe-area-inset-bottom)));
-  left: max(20px, calc(20px + env(safe-area-inset-left)));
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  color: #64748b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-}
-
-.intro-status--waiting {
-  color: #28d7f2;
-  animation: orbital-status-pulse 1.4s ease-in-out infinite;
 }
 
 @keyframes orbital-atmosphere-in {
@@ -303,38 +270,6 @@
   }
 }
 
-@keyframes orbital-tagline-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes orbital-status-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@media (max-width: 600px) {
-  .intro-bottom {
-    font-size: 8px;
-    letter-spacing: 0.1em;
-  }
-
-  .intro-bottom span:last-child {
-    text-align: right;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .orbital-intro {
     transition-duration: 200ms;
@@ -349,17 +284,14 @@
   .intro-stars,
   .intro-logo-frame,
   .intro-wordmark,
-  .intro-tagline,
   .intro-logo-sweep,
-  .intro-orbit-arc,
-  .intro-status--waiting {
+  .intro-orbit-arc {
     animation: none;
   }
 
   .intro-atmosphere,
   .intro-logo-frame,
-  .intro-wordmark,
-  .intro-tagline {
+  .intro-wordmark {
     opacity: 1;
     transform: none;
   }

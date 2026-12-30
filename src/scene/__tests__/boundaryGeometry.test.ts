@@ -19,4 +19,10 @@ describe('country boundary conversion', () => {
   it('decodes compact delta encoded line coordinates', () => {
     expect(decodeBoundaryLines([[120000, 350000, 100, -200]])).toEqual([[[12, 35], [12.01, 34.98]]])
   })
+
+  it('handles MultiLineString and ignores short encoded lines', () => {
+    const positions = boundaryPositions([{ geometry: { type: 'MultiLineString', coordinates: [[[0, 0], [90, 0]]] } }], 1)
+    expect(positions.length).toBe(6)
+    expect(decodeBoundaryLines([[100, 200]])).toEqual([[]])
+  })
 })

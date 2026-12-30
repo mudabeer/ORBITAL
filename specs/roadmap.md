@@ -65,5 +65,6 @@ Work is organized into very small, verifiable vertical phases. Each phase produc
 - Add a central `SimulationClock` with play, pause, rewind, fast-forward, live sync, UTC display, and selectable 1×, 10×, 60×, 100×, and 1000× rates.
 - Propagate satellite positions and sample orbit paths at simulation time using the existing SGP4 implementation.
 - Keep the current Earth appearance. NASA Blue Marble appearance selection remains deferred.
+- **Optional AI satellite research:** `GET /api/gemini?name=<satellite>` provides cached plain-English spacecraft summaries via `@google/genai` when `GEMINI_API_KEY` is configured.
 - **Done when:** Satellite positions, telemetry, Earth lighting, and paths agree with the displayed UTC simulation time while selection and camera-follow interactions remain available.
 

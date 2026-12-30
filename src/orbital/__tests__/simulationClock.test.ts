@@ -32,4 +32,21 @@ describe('simulation clock', () => {
     expect(advanceClock(clock, Number.NaN)).toBe(clock)
     expect(syncClock(clock, Number.POSITIVE_INFINITY)).toBe(clock)
   })
+
+  it('exits live mode when selecting a non-1x rate and preserves rewind direction across pause/play', () => {
+    const live = createLiveClock(1_000)
+    const fast = setClockRate(live, 10)
+    expect(fast.live).toBe(false)
+    expect(fast.rate).toBe(10)
+
+    expect(setClockRate(live, 999)).toBe(live)
+    expect(Number.isFinite(createLiveClock(Number.NaN).timestampMs)).toBe(true)
+
+    const rewinding = setClockDirection(live, -1)
+    const paused = pauseClock(rewinding)
+    expect(paused.direction).toBe(0)
+    expect(paused.lastDirection).toBe(-1)
+    const resumed = playClock(paused)
+    expect(resumed.direction).toBe(-1)
+  })
 })

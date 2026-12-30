@@ -17,6 +17,7 @@
   - Prevents browser CORS issues.
   - Respects CelesTrak rate limits by serving shared cached orbital elements with explicit `fetchedAt` timestamps and in-process single-flight request deduplication.
   - Includes a small bundled fallback dataset (e.g., ISS) so the app remains functional offline or if upstream CelesTrak is unreachable.
+- **Optional AI Research Provider:** Google Gemini API (`@google/genai`), exposed behind `GET /api/gemini` with strict input validation, system-instruction isolation, request timeout, rate limiting, and Redis response caching when `GEMINI_API_KEY` is configured.
 - **Database:** **Deferred.** No MongoDB or external database in v1. User favorites and UI preferences will use browser `localStorage` until server-side persistence is genuinely required.
 
 ## 3. Module Boundaries

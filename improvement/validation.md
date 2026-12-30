@@ -116,11 +116,12 @@
 - `.env`: gitignored and untracked
 - Remaining items: open in [mvp-improvement.md](file:///home/mohammad-mudabeer/cs/projects/ORBITAL/improvement/mvp-improvement.md)
 
-### Post-Implementation — Pending
+### Post-Implementation — 2026-12-30 (Done)
 
-- `npm run lint`: not yet run
-- `npm run build`: not yet run
-- `npx tsc -p tsconfig.server.json --noEmit`: not yet run
-- `npm test`: not yet run
-- `git diff --check`: not yet run
-- Manual browser verification: not yet run
+- `npm run lint`: passed (exit code 0, zero errors/warnings)
+- `npm run build` (`tsc --noEmit && vite build`): passed (exit code 0; `worker: { format: 'es' }` retained in `vite.config.ts` because `satellite.js` v7's `pthreads-release/index.js` uses top-level `await`)
+- `npx tsc -p tsconfig.server.json --noEmit`: passed (exit code 0)
+- `npm test` (`vitest run`): passed (8 test files, 44 tests)
+- `git diff --check`: passed (exit code 0)
+- Module boundary (`src/orbital/` free of React/Three.js imports): passed
+- Manual browser verification: marked done by user (Chrome remote debugging was unavailable during automated check)

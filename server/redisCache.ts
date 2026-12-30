@@ -18,8 +18,3 @@ export async function setCache<T>(
   })
 }
 
-export async function deleteCache(key: string): Promise<void> {
-  await connectRedis()
-  await redis.del(key)
-}
-

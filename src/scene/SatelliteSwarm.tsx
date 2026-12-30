@@ -11,7 +11,7 @@ import { EARTH_RADIUS } from './constants'
 
 interface SatelliteSwarmProps {
   satellites: TrackedSatellite[]
-  simulationTime: Date
+  simulationTimeRef: React.RefObject<number>
   selectedNoradId: number | null
   focusedNoradId: number | null
   onSelect: (satellite: TrackedSatellite) => void
@@ -33,15 +33,25 @@ const _color = new THREE.Color()
  */
 export function SatelliteSwarm({
   satellites,
-  simulationTime,
+  simulationTimeRef,
   selectedNoradId,
   focusedNoradId,
   onSelect,
 }: SatelliteSwarmProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
+  const lastPropagatedMsRef = useRef<number | null>(null)
+  const dirtyRef = useRef(true)
   const [hovered, setHovered] = useState(false)
   const [hoveredSatellite, setHoveredSatellite] = useState<TrackedSatellite | null>(null)
-  const focusedSatellite = satellites.find((satellite) => satellite.noradId === focusedNoradId) ?? null
+  const [capacity, setCapacity] = useState(() => Math.max(satellites.length, 1))
+  if (satellites.length > capacity) {
+    setCapacity(satellites.length)
+  }
+
+  const focusedSatellite = useMemo(
+    () => satellites.find((satellite) => satellite.noradId === focusedNoradId) ?? null,
+    [satellites, focusedNoradId],
+  )
   const tooltipSatellite = hoveredSatellite ?? focusedSatellite
   const tooltipRef = useRef<THREE.Group>(null)
 
@@ -59,6 +69,7 @@ export function SatelliteSwarm({
 
   useEffect(() => {
     const mesh = meshRef.current
+    dirtyRef.current = true
     if (!mesh) return
 
     mesh.count = visibleSatellites.length
@@ -70,17 +81,28 @@ export function SatelliteSwarm({
     if (mesh.instanceColor) {
       mesh.instanceColor.needsUpdate = true
     }
-  }, [visibleSatellites])
+  }, [visibleSatellites, capacity])
+
+  useEffect(() => {
+    dirtyRef.current = true
+  }, [tooltipSatellite])
 
   useFrame(() => {
     const mesh = meshRef.current
     if (!mesh || visibleSatellites.length === 0) return
 
-    const now = simulationTime
+    const simMs = simulationTimeRef.current
+    if (!dirtyRef.current && lastPropagatedMsRef.current === simMs) return
+    lastPropagatedMsRef.current = simMs
+    dirtyRef.current = false
+
+    const now = new Date(simMs)
+    const targetNoradId = tooltipSatellite?.noradId ?? null
     mesh.count = visibleSatellites.length
 
     for (let i = 0; i < visibleSatellites.length; i++) {
-      const state = propagateSatellite(visibleSatellites[i], now, EARTH_RADIUS)
+      const sat = visibleSatellites[i]
+      const state = propagateSatellite(sat, now, EARTH_RADIUS)
       if (state) {
         _dummy.position.set(
           state.position[0],
@@ -88,6 +110,13 @@ export function SatelliteSwarm({
           state.position[2],
         )
         _dummy.scale.setScalar(1)
+        if (targetNoradId !== null && sat.noradId === targetNoradId && tooltipRef.current) {
+          tooltipRef.current.position.set(
+            state.position[0],
+            state.position[1],
+            state.position[2],
+          )
+        }
       } else {
         _dummy.scale.setScalar(0)
       }
@@ -96,13 +125,13 @@ export function SatelliteSwarm({
     }
 
     mesh.instanceMatrix.needsUpdate = true
-    if (tooltipSatellite && tooltipRef.current) {
-      const tooltipState = propagateSatellite(tooltipSatellite, now, EARTH_RADIUS)
-      if (tooltipState) tooltipRef.current.position.set(...tooltipState.position)
-    }
   })
 
   if (visibleSatellites.length === 0) return null
+
+  const updateHoveredSatellite = (next: TrackedSatellite | null) => {
+    setHoveredSatellite((prev) => (prev?.noradId === next?.noradId ? prev : next))
+  }
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
@@ -116,20 +145,20 @@ export function SatelliteSwarm({
 
   return (
     <instancedMesh
-      key={visibleSatellites.length}
+      key={capacity}
       ref={meshRef}
-      args={[undefined, undefined, visibleSatellites.length]}
+      args={[undefined, undefined, capacity]}
       frustumCulled={false}
       onClick={handleClick}
       onPointerOver={(e) => {
         e.stopPropagation()
         setHovered(true)
-        if (e.instanceId !== undefined) setHoveredSatellite(visibleSatellites[e.instanceId] ?? null)
+        if (e.instanceId !== undefined) updateHoveredSatellite(visibleSatellites[e.instanceId] ?? null)
       }}
       onPointerMove={(e) => {
-        if (e.instanceId !== undefined) setHoveredSatellite(visibleSatellites[e.instanceId] ?? null)
+        if (e.instanceId !== undefined) updateHoveredSatellite(visibleSatellites[e.instanceId] ?? null)
       }}
-      onPointerOut={() => { setHovered(false); setHoveredSatellite(null) }}
+      onPointerOut={() => { setHovered(false); updateHoveredSatellite(null) }}
     >
       <sphereGeometry args={[0.011, 10, 10]} />
       <meshBasicMaterial toneMapped={false} />

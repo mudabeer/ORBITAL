@@ -21,10 +21,16 @@ function formatCoordinate(value: number, posLabel: string, negLabel: string): st
 }
 
 function formatUtcTime(timestampMs: number): string {
+  if (!Number.isFinite(timestampMs)) return 'Time unavailable'
   return `${new Date(timestampMs).toISOString().slice(11, 19)} UTC`
 }
 
+const ISO_EPOCH_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+
 function formatEpoch(epoch: string): string {
+  if (typeof epoch !== 'string' || !ISO_EPOCH_RE.test(epoch) || Number.isNaN(Date.parse(epoch))) {
+    return 'Unknown'
+  }
   return epoch.replace('T', ' ').slice(0, 16) + ' UTC'
 }
 

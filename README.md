@@ -57,13 +57,16 @@ The orbital math in `src/orbital/` is kept independent of React and Three.js. Th
 3. Start the client and API together with `npm run dev`.
 4. Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 
-The client uses Vite's `/api` proxy to reach the API on port `3001`. Run `npm run dev:client` and `npm run dev:server` separately when needed. `npm run server` starts the API without watch mode. The server package is standalone; from `server/`, run `npm install` and `npm start`.
+The client uses Vite's `/api` proxy to reach the API on port `3001`. The server package is standalone; from `server/`, run `npm ci` (or `npm install`) to install `@google/genai` and server dependencies before running `npm start`.
 
 Available root scripts:
 
 | Command | Description |
 |---|---|
 | `npm run dev` | Start Vite and the API in watch mode |
+| `npm run dev:client` | Start only the Vite frontend dev server |
+| `npm run dev:server` | Start only the API in watch mode |
+| `npm run server` | Start the API without watch mode |
 | `npm run build` | Type-check and create the production frontend build in `dist/` |
 | `npm run preview` | Preview the production frontend build |
 | `npm run lint` | Run ESLint |
@@ -85,11 +88,11 @@ The API's `CORS_ORIGIN` setting is a comma-separated list of exact browser origi
 
 The repository includes `render.yaml` for the Express API and `vercel.json` for the Vite single-page app. Render uses `server/` as its root directory; Vercel uses the repository root.
 
-1. Create the Render web service from the Blueprint. Set `REDIS_URL` and `CORS_ORIGIN` to the exact Vercel production origin (for example, `https://your-project.vercel.app`). Add preview or custom domains as comma-separated origins if they need API access. Render supplies `PORT`.
-2. Create a Vercel project from the repository root. The configured build command is `npm run build` and the output directory is `dist`. Set `VITE_API_BASE_URL` to the public Render service origin without a trailing slash (for example, `https://orbital-api.onrender.com`). This value is embedded at build time, so redeploy after changing it.
+1. Create the Render web service from the Blueprint. Set `REDIS_URL`, `GEMINI_API_KEY` (optional, for `/api/gemini`), and `CORS_ORIGIN` to the exact Vercel production origin (for example, `https://your-project.vercel.app`). Add preview or custom domains as comma-separated origins if they need API access. Render supplies `PORT` and runs `npm ci`.
+2. Create a Vercel project from the repository root. The configured build command is `npm run build` and the output directory is `dist`. Set `VITE_API_BASE_URL` to the public Render service origin without a trailing slash (for example, `https://orbital-api.onrender.com`). This value is embedded at build time, so redeploy after changing it. Note that the catch-all SPA rewrite `/(.*) -> /index.html` will return HTML for `/api/*` requests if `VITE_API_BASE_URL` is omitted in production.
 3. Check `https://<render-service>/api/health`, then open the Vercel site. Satellite data can use the bundled ISS fallback if the API cannot provide usable data.
 
-`VITE_API_BASE_URL`, `REDIS_URL`, and `CORS_ORIGIN` are listed in `.env.example`. Never commit real `.env` values.
+`VITE_API_BASE_URL`, `REDIS_URL`, `GEMINI_API_KEY`, and `CORS_ORIGIN` are listed in `.env.example`. Never commit real `.env` values.
 
 ## Project layout
 

@@ -36,12 +36,12 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vWorldPos;
 
   // Perturb surface normal using tangent-space normal map via screen-space derivatives
-  vec3 perturbNormal(vec3 N, vec3 V, vec2 uv) {
+  vec3 perturbNormal(vec3 N, vec2 uv) {
     vec3 mapN = texture2D(uNormalMap, uv).xyz * 2.0 - 1.0;
     mapN.xy *= 0.45;
 
-    vec3 dp1 = dFdx(-V);
-    vec3 dp2 = dFdy(-V);
+    vec3 dp1 = dFdx(vWorldPos);
+    vec3 dp2 = dFdy(vWorldPos);
     vec2 duv1 = dFdx(uv);
     vec2 duv2 = dFdy(uv);
 
@@ -50,7 +50,7 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
     vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
 
-    float invmax = inversesqrt(max(dot(T, T), dot(B, B)));
+    float invmax = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-8));
     mat3 TBN = mat3(T * invmax, B * invmax, N);
     return normalize(TBN * mapN);
   }
@@ -59,7 +59,7 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     vec3 N = normalize(vNormalWorld);
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 L = normalize(uSunDirection);
-    vec3 pN = perturbNormal(N, V, vUv);
+    vec3 pN = perturbNormal(N, vUv);
 
     vec3 dayColor = texture2D(uDayMap, vUv).rgb;
     vec3 nightColor = texture2D(uNightMap, vUv).rgb;
@@ -111,17 +111,18 @@ const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 L = normalize(uSunDirection);
 
-    float rim = pow(clamp(0.62 - dot(N, V), 0.0, 1.0), 3.4);
-    float sunFacing = smoothstep(-0.35, 0.5, dot(-N, L));
+    float rim = pow(clamp(dot(-N, V), 0.0, 1.0), 3.4);
+    float sunFacing = smoothstep(-0.35, 0.5, dot(N, L));
     float alpha = rim * (0.15 + 0.75 * sunFacing);
 
     gl_FragColor = vec4(0.28, 0.62, 1.0, alpha * 0.65);
   }
 `
 
-export function Earth({ simulationTime }: { simulationTime: Date }) {
+export function Earth({ simulationTimeRef }: { simulationTimeRef: React.RefObject<number> }) {
   const earthMatRef = useRef<THREE.ShaderMaterial>(null)
   const atmoMatRef = useRef<THREE.ShaderMaterial>(null)
+  const lastSunMsRef = useRef<number | null>(null)
   const boundaryGeometry = useMemo(() => createBoundaryGeometry(boundaryFeatures, EARTH_RADIUS * 1.0015), [])
 
   useEffect(() => () => boundaryGeometry.dispose(), [boundaryGeometry])
@@ -155,7 +156,11 @@ export function Earth({ simulationTime }: { simulationTime: Date }) {
 
   // Keep the terminator synchronized with simulation UTC.
   useFrame(() => {
-    const [sx, sy, sz] = getSunDirection(simulationTime)
+    const simMs = simulationTimeRef.current
+    if (lastSunMsRef.current === simMs) return
+    lastSunMsRef.current = simMs
+
+    const [sx, sy, sz] = getSunDirection(new Date(simMs))
     if (earthMatRef.current) {
       earthMatRef.current.uniforms.uSunDirection.value.set(sx, sy, sz)
     }
